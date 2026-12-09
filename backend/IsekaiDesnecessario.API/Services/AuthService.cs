@@ -1,147 +1,94 @@
-using Google.Apis.Auth;
 using IsekaiDesnecessario.API.Data;
 using IsekaiDesnecessario.API.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using System.Text;
 
 namespace IsekaiDesnecessario.API.Services;
 
-public class AuthService(AppDbContext db, IConfiguration config, ILogger<AuthService> logger)
+public class AuthService(AppDbContext db, ChaveJwt chave, ILogger<AuthService> logger)
 {
-    // ── Google OAuth ──────────────────────────────────────────────────────────
-    public async Task<(string jwt, Usuario usuario, List<Perfil> perfis)> LoginComGoogleAsync(string idToken)
+    public const string Issuer   = "isekai-api";
+    public const string Audience = "isekai-app";
+
+    private static readonly TimeSpan SessaoCurta  = TimeSpan.FromHours(12);
+    private static readonly TimeSpan SessaoLonga  = TimeSpan.FromDays(30);
+
+    public async Task<(string jwt, Usuario usuario, List<Perfil> perfis)> RegistrarAsync(string nomeUsuario, string senha, bool manterConectado)
     {
-        var payload = await GoogleJsonWebSignature.ValidateAsync(idToken, new GoogleJsonWebSignature.ValidationSettings
-        {
-            Audience = [config["Google:ClientId"]!]
-        });
-
-        var usuario = await db.Usuarios.FirstOrDefaultAsync(u => u.GoogleId == payload.Subject)
-                   ?? await db.Usuarios.FirstOrDefaultAsync(u => u.Email == payload.Email);
-
-        if (usuario is null)
-        {
-            usuario = new Usuario
-            {
-                GoogleId        = payload.Subject,
-                Email           = payload.Email,
-                EmailVerificado = payload.EmailVerified,
-                Nome            = payload.Name ?? payload.Email,
-                FotoUrl         = payload.Picture,
-            };
-            db.Usuarios.Add(usuario);
-        }
-        else
-        {
-            usuario.GoogleId    ??= payload.Subject;
-            usuario.UltimoLogin   = DateTime.UtcNow;
-            usuario.Nome          = payload.Name ?? usuario.Nome;
-            usuario.FotoUrl       = payload.Picture ?? usuario.FotoUrl;
-            if (payload.EmailVerified) usuario.EmailVerificado = true;
-        }
-
-        await db.SaveChangesAsync();
-        await GarantirAdminInicialAsync(usuario);
-
-        var perfis = await db.Perfis.Where(p => p.UsuarioId == usuario.Id).ToListAsync();
-        logger.LogInformation("Login Google: usuário {UsuarioId} ({Email})", usuario.Id, usuario.Email);
-        return (GerarJwt(usuario), usuario, perfis);
-    }
-
-    // ── Registro email/senha ──────────────────────────────────────────────────
-    public async Task<(string jwt, Usuario usuario, List<Perfil> perfis)> RegistrarAsync(string nome, string email, string senha)
-    {
-        if (await db.Usuarios.AnyAsync(u => u.Email == email))
-            throw new InvalidOperationException("E-mail já cadastrado.");
-
-        ValidarSenha(senha);
+        var nome = NormalizarNome(nomeUsuario);
+        if (nome.Length < 3)
+            throw new ArgumentException("O nome de usuário deve ter pelo menos 3 caracteres.");
+        if (senha.Length < 4)
+            throw new ArgumentException("A senha deve ter pelo menos 4 caracteres.");
+        if (await db.Usuarios.AnyAsync(u => u.NomeUsuario == nome))
+            throw new InvalidOperationException("Nome de usuário já existe.");
 
         var usuario = new Usuario
         {
-            Nome            = nome.Trim(),
-            Email           = email.Trim().ToLowerInvariant(),
-            EmailVerificado = false,
-            SenhaHash       = BCrypt.Net.BCrypt.HashPassword(senha, workFactor: 12),
+            NomeUsuario = nome,
+            SenhaHash   = BCrypt.Net.BCrypt.HashPassword(senha, workFactor: 11),
         };
-
         db.Usuarios.Add(usuario);
         await db.SaveChangesAsync();
-        await GarantirAdminInicialAsync(usuario);
 
-        logger.LogInformation("Novo usuário registrado: {UsuarioId} ({Email})", usuario.Id, usuario.Email);
-        return (GerarJwt(usuario), usuario, []);
+        logger.LogInformation("Novo usuário registrado: {UsuarioId} ({Nome})", usuario.Id, nome);
+        return (GerarJwt(usuario, manterConectado), usuario, []);
     }
 
-    // ── Login email/senha ─────────────────────────────────────────────────────
-    public async Task<(string jwt, Usuario usuario, List<Perfil> perfis)> LoginAsync(string email, string senha)
+    public async Task<(string jwt, Usuario usuario, List<Perfil> perfis)> LoginAsync(string nomeUsuario, string senha, bool manterConectado)
     {
-        var usuario = await db.Usuarios.FirstOrDefaultAsync(u => u.Email == email.Trim().ToLowerInvariant());
+        var nome = NormalizarNome(nomeUsuario);
+        var usuario = await db.Usuarios.FirstOrDefaultAsync(u => u.NomeUsuario == nome);
 
-        if (usuario is null || usuario.SenhaHash is null || !BCrypt.Net.BCrypt.Verify(senha, usuario.SenhaHash))
+        if (usuario is null || !BCrypt.Net.BCrypt.Verify(senha, usuario.SenhaHash))
         {
-            logger.LogWarning("Tentativa de login falhou para e-mail {Email}", email.Trim().ToLowerInvariant());
-            throw new UnauthorizedAccessException("E-mail ou senha incorretos.");
+            logger.LogWarning("Tentativa de login falhou para {Nome}", nome);
+            throw new UnauthorizedAccessException("Usuário ou senha incorretos.");
         }
 
         usuario.UltimoLogin = DateTime.UtcNow;
         await db.SaveChangesAsync();
-        await GarantirAdminInicialAsync(usuario);
 
         var perfis = await db.Perfis.Where(p => p.UsuarioId == usuario.Id).ToListAsync();
-        logger.LogInformation("Login: usuário {UsuarioId} ({Email})", usuario.Id, usuario.Email);
-        return (GerarJwt(usuario), usuario, perfis);
+        return (GerarJwt(usuario, manterConectado), usuario, perfis);
     }
 
-    // ── Admin inicial ─────────────────────────────────────────────────────────
-    // UsuarioId = 1 é sempre Admin (hardcoded por enquanto). Promove na primeira
-    // vez que a conta aparece e persiste, para que ajustes manuais no banco
-    // (demais papéis) partam de um estado consistente.
-    private async Task GarantirAdminInicialAsync(Usuario usuario)
-    {
-        if (usuario.Id == 1 && usuario.Role != Role.Admin)
-        {
-            usuario.Role = Role.Admin;
-            await db.SaveChangesAsync();
-            logger.LogInformation("Usuário {UsuarioId} promovido a Admin (admin inicial).", usuario.Id);
-        }
-    }
+    private static string NormalizarNome(string nome) => nome.Trim().ToLowerInvariant();
 
-    // ── JWT ───────────────────────────────────────────────────────────────────
-    private string GerarJwt(Usuario usuario)
+    private string GerarJwt(Usuario usuario, bool manterConectado)
     {
-        var key    = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(config["Jwt:Secret"]!));
-        var creds  = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-        var horas  = double.Parse(config["Jwt:ExpiresHours"] ?? "168", CultureInfo.InvariantCulture);
+        var creds  = new SigningCredentials(chave.Chave, SecurityAlgorithms.HmacSha256);
         var claims = new[]
         {
-            new Claim(JwtRegisteredClaimNames.Sub,   usuario.Id.ToString()),
-            new Claim(JwtRegisteredClaimNames.Email, usuario.Email),
-            new Claim("nome",                        usuario.Nome),
-            new Claim("role",                        usuario.Role.ToString()),
+            new Claim(JwtRegisteredClaimNames.Sub, usuario.Id.ToString()),
+            new Claim("nome", usuario.NomeUsuario),
         };
 
         var token = new JwtSecurityToken(
-            issuer:             config["Jwt:Issuer"],
-            audience:           config["Jwt:Audience"],
+            issuer:             Issuer,
+            audience:           Audience,
             claims:             claims,
-            expires:            DateTime.UtcNow.AddHours(horas),
+            expires:            DateTime.UtcNow.Add(manterConectado ? SessaoLonga : SessaoCurta),
             signingCredentials: creds
         );
 
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
+}
 
-    private static void ValidarSenha(string senha)
+// Chave de assinatura gerada no primeiro uso e guardada na pasta de dados —
+// cada instalação tem a sua, sem segredo versionado no repositório.
+public class ChaveJwt
+{
+    public SymmetricSecurityKey Chave { get; }
+
+    public ChaveJwt(string pastaDados)
     {
-        if (senha.Length < 8)
-            throw new ArgumentException("A senha deve ter pelo menos 8 caracteres.");
-        if (!senha.Any(char.IsUpper))
-            throw new ArgumentException("A senha deve conter pelo menos uma letra maiúscula.");
-        if (!senha.Any(char.IsDigit))
-            throw new ArgumentException("A senha deve conter pelo menos um número.");
+        var arquivo = Path.Combine(pastaDados, "jwt.key");
+        if (!File.Exists(arquivo))
+            File.WriteAllBytes(arquivo, System.Security.Cryptography.RandomNumberGenerator.GetBytes(64));
+        Chave = new SymmetricSecurityKey(File.ReadAllBytes(arquivo));
     }
 }

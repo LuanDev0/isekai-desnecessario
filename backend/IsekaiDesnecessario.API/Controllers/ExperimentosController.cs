@@ -92,15 +92,12 @@ public class ExperimentosController(AppDbContext db) : ApiControllerBase
         exp.Ativo      = false;
         exp.Convertido = true;
 
-        // Vira um hábito próprio (privado) da conta, já ativado no perfil
+        // Vira um hábito do catálogo, já ativado no perfil
         var habito = new BomHabito
         {
             Habito     = exp.Titulo,
             Xp         = 10,
             Frequencia = "Diário",
-            Escopo     = EscopoConteudo.Proprio,
-            Status     = StatusConteudo.Aprovado,
-            CriadoPorUsuarioId = UsuarioId,
         };
         habito.Ativacoes.Add(new PerfilBomHabito { PerfilId = perfilId, Ativo = true });
         db.BonsHabitos.Add(habito);

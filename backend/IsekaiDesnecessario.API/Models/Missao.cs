@@ -2,9 +2,9 @@ using System.Text.Json.Serialization;
 
 namespace IsekaiDesnecessario.API.Models;
 
-// Definição (molde) de uma missão — global (catálogo) ou própria (privada).
+// Definição (molde) de uma missão.
 // O estado por-perfil (concluída, quando, streak, ativo) vive em PerfilMissao.
-public class Missao : IDefinicaoConteudo
+public class Missao
 {
     public int Id { get; set; }
     public string Titulo { get; set; } = string.Empty;
@@ -22,13 +22,7 @@ public class Missao : IDefinicaoConteudo
     // pode ser desativada. 0 = sem trava. Definido pelo criador do item.
     public int TravaDias { get; set; }
 
-    // ── Catálogo / autoria ───────────────────────────────
-    public EscopoConteudo Escopo { get; set; } = EscopoConteudo.Global;
-    public StatusConteudo Status { get; set; } = StatusConteudo.Aprovado;
-    public int? CriadoPorUsuarioId { get; set; }
-    [JsonIgnore] public Usuario? CriadoPor { get; set; }
-
-    // Classes RPG às quais o item é exclusivo (vazio = vale para todas). Só conteúdo global usa.
+    // Classes RPG às quais o item é exclusivo (vazio = vale para todas).
     [JsonIgnore] public ICollection<Classe> Classes { get; set; } = [];
 
     [JsonIgnore] public ICollection<PerfilMissao> Ativacoes { get; set; } = [];

@@ -106,7 +106,7 @@ Motor narrativo: dão **XP e moedas** (única fonte de moedas do jogo).
 | 3 | **Desafio** | missões especiais de alto risco/recompensa |
 
 ### Vínculo principal ↔ secundária
-Uma secundária aponta para uma principal via `MissaoPrincipalId`. **Ao ativar a principal** no catálogo, todas as secundárias vinculadas aprovadas são **auto-ativadas** junto. **Ao desativar a principal**, todas as secundárias vinculadas são **auto-desativadas** junto. **Ao concluir a principal**, todas as secundárias vinculadas ainda abertas são **auto-concluídas** (somando seus XP e moedas).
+Uma secundária aponta para uma principal via `MissaoPrincipalId`. **Ao ativar a principal** no catálogo, todas as secundárias vinculadas são **auto-ativadas** junto. **Ao desativar a principal**, todas as secundárias vinculadas são **auto-desativadas** junto. **Ao concluir a principal**, todas as secundárias vinculadas ainda abertas são **auto-concluídas** (somando seus XP e moedas).
 
 Secundárias vinculadas não aparecem no catálogo de configurações — são gerenciadas exclusivamente via a principal. Secundárias sem `MissaoPrincipalId` (isoladas) continuam aparecendo normalmente.
 
@@ -170,16 +170,14 @@ Para testar um hábito antes de adotá-lo de vez:
 
 ## Contas e perfis
 
-> ✅ **Implementado** (web). Login por **Google** e por **e-mail/senha**.
+> ✅ Login local por **usuário + senha** (sem e-mail, sem Google).
 
-- Modelo: **`Usuario`** (conta) **1 → N** `Perfil` (heróis). A conta pode ser Google (`GoogleId`), e-mail/senha (`SenhaHash` BCrypt) ou ambos no mesmo e-mail.
+- Modelo: **`Usuario`** (conta) **1 → N** `Perfil` (heróis). A conta tem só `NomeUsuario` (único, sem diferenciar maiúsculas) e `SenhaHash` (BCrypt).
 - `Perfil.UsuarioId` é nullable: **null = convidado**, preenchido = pertence à conta.
 - **Limite de 3 perfis** por conta (`PerfilController.MaxPerfisPorConta`); convidados não contam.
 - Apagar a conta **não apaga** os heróis — eles viram convidados (progresso preservado).
 - **Reivindicar convidados:** após logar, o usuário vê perfis órfãos (`/perfil/orfaos`) e pode vinculá-los à conta (`/perfil/{id}/vincular`).
 
-**Fluxo Google:** frontend obtém ID Token (Google Identity Services) → `POST /api/auth/google` → backend valida (`Google.Apis.Auth`) → upsert `Usuario` → emite JWT próprio com `UsuarioId` no claim `sub`. O JWT protege todas as rotas de dados, e cada acesso a perfil confere o dono (anti-IDOR via `GarantirDonoDoPerfilAsync`).
+**Fluxo:** `POST /api/auth/login` (ou `/registrar`) com `{ nomeUsuario, senha, manterConectado }` → backend confere o BCrypt → emite JWT com `UsuarioId` no claim `sub`, válido por 30 dias (manter conectado) ou 12h. O JWT protege todas as rotas de dados, e cada acesso a perfil confere o dono (anti-IDOR via `GarantirDonoDoPerfilAsync`).
 
-**Fases:** 1-Banco ✅ · 2-OAuth Client ID ✅ · 3-Backend JWT ✅ · 4-Frontend (botão, interceptor, guards) ✅ · 5-Vincular convidados ✅.
-
-> 📱 **Mobile:** dentro de uma WebView (Capacitor) o login Google via JS é bloqueado pelo Google — exigirá plugin nativo. Login por e-mail/senha funciona normalmente.
+**Catálogo único:** qualquer conta cria, edita e exclui hábitos, missões e recompensas; cada perfil escolhe o que ativa. Não há papéis (VIP/Moderador/Admin) nem aprovação.

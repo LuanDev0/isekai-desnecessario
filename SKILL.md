@@ -1,6 +1,6 @@
 # SKILL.md — Boas Práticas C# / .NET para este Projeto
 
-> Guia de referência para geração de código C#/.NET neste repositório (Isekai Desnecessário — backend .NET + EF Core + PostgreSQL, frontend Angular).
+> Guia de referência para geração de código C#/.NET neste repositório (Isekai Desnecessário — backend .NET + EF Core + SQLite, frontend Angular).
 > Use este arquivo como checklist antes de criar/alterar código no backend.
 
 ## Estado atual do projeto
@@ -63,7 +63,7 @@ Regra de dependência: `API → Application → Domain`; `Infrastructure → App
   - `LogInformation` para eventos de negócio relevantes (missão concluída, level up).
   - `LogWarning` para situações recuperáveis/inesperadas mas não fatais.
   - `LogError` com a exceção (`LogError(ex, "mensagem")`) para falhas.
-- Não logar dados sensíveis (senhas, tokens) — atenção especial ao planejar login Google.
+- Não logar dados sensíveis (senhas, tokens).
 
 ## 5. Testes com xUnit e Moq
 

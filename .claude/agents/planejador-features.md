@@ -11,7 +11,7 @@ Seu trabalho é receber uma descrição de feature e devolver um plano detalhado
 
 ## Contexto do projeto
 
-- **Backend:** ASP.NET Core 10 + EF Core + PostgreSQL — Controllers acessam `AppDbContext` diretamente. Não usar Clean Architecture nem CQRS sem pedido explícito.
+- **Backend:** ASP.NET Core 10 + EF Core + SQLite — Controllers acessam `AppDbContext` diretamente. Não usar Clean Architecture nem CQRS sem pedido explícito.
 - **Frontend:** Angular 19 (standalone, signals)
 - **Docs:** `docs/SKILLS.md` tem as convenções de código; `docs/BANCO-DE-DADOS.md` tem os modelos; `docs/API.md` tem os endpoints existentes.
 - **Idioma:** domínio em português (`Perfil`, `Habito`, `Missao`), técnico em inglês (`Service`, `Controller`, `Repository`).

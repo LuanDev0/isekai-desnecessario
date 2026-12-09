@@ -89,36 +89,6 @@
     </ng-container>
   </section>
 
-  <!-- ── APROVAÇÕES (Admin) ──────────────────────── -->
-  <section class="card" *ngIf="auth.isAdmin()">
-    <div class="secao-header" (click)="secaoAprov = !secaoAprov">
-      <h2 class="card-title">
-        <span class="secao-icon ic-aprov"><app-icon name="pergaminho" [size]="16"></app-icon></span>
-        {{ 'config.secAprovacoes' | translate }}
-        <span class="badge quest" *ngIf="pendentes.length">{{ pendentes.length }}</span>
-      </h2>
-      <svg class="chevron" [class.open]="secaoAprov" viewBox="0 0 24 24" fill="none">
-        <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-    </div>
-
-    <ng-container *ngIf="secaoAprov">
-      <ul class="item-list" *ngIf="pendentes.length > 0">
-        <li class="item-row" *ngFor="let p of pendentes">
-          <div class="item-info">
-            <span class="item-nome">{{ p.titulo }}</span>
-            <span class="item-meta">{{ p.tipo }}<ng-container *ngIf="p.autorNome"> · {{ 'config.porAutor' | translate: { nome: p.autorNome } }}</ng-container></span>
-          </div>
-          <div class="item-actions">
-            <button class="btn-confirm btn-sm" (click)="aprovar(p)">{{ 'config.aprovar' | translate }}</button>
-            <button class="btn-cancel btn-sm" (click)="rejeitar(p)">{{ 'config.rejeitar' | translate }}</button>
-          </div>
-        </li>
-      </ul>
-      <p class="empty-list" *ngIf="pendentes.length === 0">{{ 'config.nenhumPendente' | translate }}</p>
-    </ng-container>
-  </section>
-
   <!-- ── BOM HÁBITO ──────────────────────────────── -->
   <section class="card">
     <div class="secao-header" (click)="secaoBons = !secaoBons">
@@ -166,14 +136,14 @@
           <ng-container *ngFor="let h of bonsHabitos">
             <li class="item-row" *ngIf="editandoBomId !== h.id">
               <div class="item-info">
-                <span class="item-nome">{{ h.habito }} <span class="escopo-tag" [class.proprio]="h.escopo === 'Proprio'"><ng-container *ngIf="h.escopo === 'Proprio'"><app-icon name="cadeado" [size]="12"></app-icon> Privado</ng-container><ng-container *ngIf="h.escopo !== 'Proprio'"><app-icon name="mapa" [size]="12"></app-icon> Global</ng-container></span></span>
+                <span class="item-nome">{{ h.habito }}</span>
                 <span class="item-meta">+{{ h.xp }} XP · {{ h.frequencia }}<ng-container *ngIf="h.atributoId"> · {{ nomeAtributo(h.atributoId) }}</ng-container></span>
               </div>
               <div class="item-actions">
                 <button class="btn-icon" (click)="desativarAtivo('bom', h.id)" title="Desativar">
                   <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                 </button>
-                <ng-container *ngIf="auth.podeConteudoProprio()">
+                <ng-container>
                   <button class="btn-icon edit" (click)="iniciarEdicaoBom(h)" title="Editar">
                     <svg viewBox="0 0 24 24" fill="none"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                   </button>
@@ -224,7 +194,7 @@
       </ng-container>
 
       <!-- Criar -->
-      <ng-container *ngIf="auth.podeConteudoProprio()">
+      <ng-container>
         <div class="divider"></div>
         <h3 class="sub-title">{{ 'config.novoBomHabito' | translate }}</h3>
         <div class="field"><label>{{ 'config.nome' | translate }}</label>
@@ -249,15 +219,7 @@
             <option *ngFor="let a of atributos" [ngValue]="a.id">{{ a.emoji }} {{ a.nome }} — {{ a.descricao }}</option>
           </select>
         </div>
-        <div class="row">
-          <div class="field" *ngIf="auth.podeCatalogoGlobal()"><label>{{ 'config.escopo' | translate }}</label>
-            <select [(ngModel)]="novoBom.proprio">
-              <option [ngValue]="false">{{ 'config.escopoGlobal' | translate }}</option>
-              <option [ngValue]="true">{{ 'config.escopoProprio' | translate }}</option>
-            </select>
-          </div>
-        </div>
-        <div class="field" *ngIf="auth.podeCatalogoGlobal() && !novoBom.proprio">
+        <div class="field">
           <label>{{ 'config.classesExclusivas' | translate }} <span class="label-opt">{{ 'config.classesTodas' | translate }}</span></label>
           <div class="classe-chips">
             <button type="button" class="chip" *ngFor="let c of classes" [class.sel]="novoBom.classeIds.includes(c.id)" (click)="toggleClasse(novoBom.classeIds, c.id)">
@@ -318,14 +280,14 @@
           <ng-container *ngFor="let h of mausHabitos">
             <li class="item-row" *ngIf="editandoMauId !== h.id">
               <div class="item-info">
-                <span class="item-nome">{{ h.habito }} <span class="escopo-tag" [class.proprio]="h.escopo === 'Proprio'"><ng-container *ngIf="h.escopo === 'Proprio'"><app-icon name="cadeado" [size]="12"></app-icon> Privado</ng-container><ng-container *ngIf="h.escopo !== 'Proprio'"><app-icon name="mapa" [size]="12"></app-icon> Global</ng-container></span></span>
+                <span class="item-nome">{{ h.habito }}</span>
                 <span class="item-meta red">-{{ h.xp }} XP · {{ h.frequencia }}<ng-container *ngIf="h.atributoId"> · {{ nomeAtributo(h.atributoId) }}</ng-container></span>
               </div>
               <div class="item-actions">
                 <button class="btn-icon" (click)="desativarAtivo('mau', h.id)" title="Desativar">
                   <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                 </button>
-                <ng-container *ngIf="auth.podeConteudoProprio()">
+                <ng-container>
                   <button class="btn-icon edit" (click)="iniciarEdicaoMau(h)" title="Editar">
                     <svg viewBox="0 0 24 24" fill="none"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                   </button>
@@ -376,7 +338,7 @@
       </ng-container>
 
       <!-- Criar -->
-      <ng-container *ngIf="auth.podeConteudoProprio()">
+      <ng-container>
         <div class="divider"></div>
         <h3 class="sub-title">{{ 'config.novoMauHabito' | translate }}</h3>
         <div class="field"><label>{{ 'config.nome' | translate }}</label>
@@ -401,15 +363,7 @@
             <option *ngFor="let a of atributos" [ngValue]="a.id">− {{ a.emoji }} {{ a.nome }} — {{ a.descricao }}</option>
           </select>
         </div>
-        <div class="row">
-          <div class="field" *ngIf="auth.podeCatalogoGlobal()"><label>{{ 'config.escopo' | translate }}</label>
-            <select [(ngModel)]="novoMau.proprio">
-              <option [ngValue]="false">{{ 'config.escopoGlobal' | translate }}</option>
-              <option [ngValue]="true">{{ 'config.escopoProprio' | translate }}</option>
-            </select>
-          </div>
-        </div>
-        <div class="field" *ngIf="auth.podeCatalogoGlobal() && !novoMau.proprio">
+        <div class="field">
           <label>{{ 'config.classesExclusivas' | translate }} <span class="label-opt">{{ 'config.classesTodas' | translate }}</span></label>
           <div class="classe-chips">
             <button type="button" class="chip" *ngFor="let c of classes" [class.sel]="novoMau.classeIds.includes(c.id)" (click)="toggleClasse(novoMau.classeIds, c.id)">
@@ -470,14 +424,14 @@
           <ng-container *ngFor="let m of missoes">
             <li class="item-row" *ngIf="editandoMissId !== m.id">
               <div class="item-info">
-                <span class="item-nome">{{ m.titulo }} <span class="escopo-tag" [class.proprio]="m.escopo === 'Proprio'"><ng-container *ngIf="m.escopo === 'Proprio'"><app-icon name="cadeado" [size]="12"></app-icon> Privado</ng-container><ng-container *ngIf="m.escopo !== 'Proprio'"><app-icon name="mapa" [size]="12"></app-icon> Global</ng-container></span></span>
+                <span class="item-nome">{{ m.titulo }}</span>
                 <span class="item-meta">{{ nomeTipo(m.tipoId) }} · +{{ m.recompensaXp }} XP · +{{ m.recompensaMoedas }} {{ 'config.moedas' | translate }}</span>
               </div>
               <div class="item-actions">
                 <button class="btn-icon" (click)="desativarAtivo('miss', m.id)" title="Desativar">
                   <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                 </button>
-                <ng-container *ngIf="auth.podeConteudoProprio()">
+                <ng-container>
                   <button class="btn-icon edit" (click)="iniciarEdicaoMiss(m)" title="Editar">
                     <svg viewBox="0 0 24 24" fill="none"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                   </button>
@@ -552,7 +506,7 @@
       </ng-container>
 
       <!-- Criar -->
-      <ng-container *ngIf="auth.podeConteudoProprio()">
+      <ng-container>
         <div class="divider"></div>
         <h3 class="sub-title">{{ 'config.novaMissao' | translate }}</h3>
         <div class="field"><label>{{ 'config.tituloLabel' | translate }}</label>
@@ -589,15 +543,7 @@
             <option *ngFor="let m of missoesPrincipais" [ngValue]="m.id">{{ m.titulo }}</option>
           </select>
         </div>
-        <div class="row">
-          <div class="field" *ngIf="auth.podeCatalogoGlobal()"><label>{{ 'config.escopo' | translate }}</label>
-            <select [(ngModel)]="novaMiss.proprio">
-              <option [ngValue]="false">{{ 'config.escopoGlobal' | translate }}</option>
-              <option [ngValue]="true">{{ 'config.escopoProprio' | translate }}</option>
-            </select>
-          </div>
-        </div>
-        <div class="field" *ngIf="auth.podeCatalogoGlobal() && !novaMiss.proprio">
+        <div class="field">
           <label>{{ 'config.classesExclusivas' | translate }} <span class="label-opt">{{ 'config.classesTodas' | translate }}</span></label>
           <div class="classe-chips">
             <button type="button" class="chip" *ngFor="let c of classes" [class.sel]="novaMiss.classeIds.includes(c.id)" (click)="toggleClasse(novaMiss.classeIds, c.id)">
@@ -661,7 +607,7 @@
                 <span class="item-nome">
                   {{ r.nome }}
                   <span class="badge-inativa" *ngIf="!r.ativa">{{ 'config.inativa' | translate }}</span>
-                  <span class="escopo-tag" [class.proprio]="r.escopo === 'Proprio'"><ng-container *ngIf="r.escopo === 'Proprio'"><app-icon name="cadeado" [size]="12"></app-icon> Privado</ng-container><ng-container *ngIf="r.escopo !== 'Proprio'"><app-icon name="mapa" [size]="12"></app-icon> Global</ng-container></span>
+                 
                 </span>
                 <span class="item-meta">{{ r.preco }} {{ 'config.moedas' | translate }}{{ r.descricao ? ' · ' + r.descricao : '' }}</span>
               </div>
@@ -669,7 +615,7 @@
                 <button class="btn-icon" (click)="desativarAtivo('recomp', r.id)" title="Desativar">
                   <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                 </button>
-                <ng-container *ngIf="auth.podeConteudoProprio()">
+                <ng-container>
                   <button class="btn-icon edit" (click)="iniciarEdicaoRecomp(r)" title="Editar">
                     <svg viewBox="0 0 24 24" fill="none"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                   </button>
@@ -732,7 +678,7 @@
       </ng-container>
 
       <!-- Criar -->
-      <ng-container *ngIf="auth.podeConteudoProprio()">
+      <ng-container>
         <div class="divider"></div>
         <h3 class="sub-title">{{ 'config.novaRecomp' | translate }}</h3>
         <div class="row">
@@ -764,17 +710,11 @@
           </div>
         </div>
         <div class="row">
-          <div class="field" *ngIf="auth.podeCatalogoGlobal()"><label>{{ 'config.escopo' | translate }}</label>
-            <select [(ngModel)]="novaRecomp.proprio">
-              <option [ngValue]="false">{{ 'config.escopoGlobal' | translate }}</option>
-              <option [ngValue]="true">{{ 'config.escopoProprio' | translate }}</option>
-            </select>
-          </div>
           <div class="field" style="flex:0 0 110px"><label>{{ 'config.travaDias' | translate }}</label>
             <input type="number" [(ngModel)]="novaRecomp.travaDias" min="0" />
           </div>
         </div>
-        <div class="field" *ngIf="auth.podeCatalogoGlobal() && !novaRecomp.proprio">
+        <div class="field">
           <label>{{ 'config.classesExclusivas' | translate }} <span class="label-opt">{{ 'config.classesTodas' | translate }}</span></label>
           <div class="classe-chips">
             <button type="button" class="chip" *ngFor="let c of classes" [class.sel]="novaRecomp.classeIds.includes(c.id)" (click)="toggleClasse(novaRecomp.classeIds, c.id)">
@@ -785,59 +725,6 @@
         <button class="btn-salvar" (click)="salvarRecompensa()">{{ 'config.cadastrar' | translate }}</button>
         <p class="feedback" [class]="'feedback ' + feedbackRecompTipo" *ngIf="feedbackRecomp">{{ feedbackRecomp }}</p>
       </ng-container>
-    </ng-container>
-  </section>
-
-  <!-- ── ASSINATURA ───────────────────────────────── -->
-  <section class="card">
-    <div class="secao-header" (click)="secaoAssinatura = !secaoAssinatura">
-      <h2 class="card-title">
-        <span class="secao-icon ic-assin"><app-icon name="coroa" [size]="16"></app-icon></span>
-        {{ 'config.secAssinatura' | translate }}
-      </h2>
-      <svg class="chevron" [class.open]="secaoAssinatura" viewBox="0 0 24 24" fill="none">
-        <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-    </div>
-
-    <ng-container *ngIf="secaoAssinatura">
-      <!-- Status atual -->
-      <div class="assin-status" [class.vip]="auth.role() === 'VIP' || auth.isAdmin()">
-        <span class="assin-badge">
-          <ng-container *ngIf="auth.role() === 'VIP' || auth.isAdmin()"><app-icon name="coroa" [size]="16"></app-icon> VIP</ng-container>
-          <ng-container *ngIf="!(auth.role() === 'VIP' || auth.isAdmin())">Gratuito</ng-container>
-        </span>
-        <span class="assin-status-label">
-          {{ (auth.role() === 'VIP' || auth.isAdmin()) ? ('config.assinAtivo' | translate) : ('config.assinInativo' | translate) }}
-        </span>
-      </div>
-
-      <!-- Benefícios -->
-      <p class="assin-titulo">{{ 'config.assinBeneficios' | translate }}</p>
-      <ul class="assin-lista">
-        <li><span class="assin-check">✓</span> {{ 'config.assinB1' | translate }}</li>
-        <li><span class="assin-check">✓</span> {{ 'config.assinB2' | translate }}</li>
-        <li><span class="assin-check">✓</span> {{ 'config.assinB3' | translate }}</li>
-      </ul>
-
-      <!-- Botão -->
-      <ng-container *ngIf="!(auth.role() === 'VIP' || auth.isAdmin())">
-        <button class="btn-vip"><app-icon name="coroa" [size]="16"></app-icon> {{ 'config.assinAssinar' | translate }}</button>
-        <p class="assin-hint">{{ 'config.assinEmBreve' | translate }}</p>
-      </ng-container>
-      <ng-container *ngIf="auth.role() === 'VIP'">
-        <button class="btn-cancelar assin-cancelar">{{ 'config.assinCancelar' | translate }}</button>
-      </ng-container>
-
-      <!-- Grupos: assinatura separada do VIP, cobrada por grupo criado -->
-      <div class="assin-divider"></div>
-      <div class="assin-status">
-        <span class="assin-badge grupos"><app-icon name="grupo" [size]="16"></app-icon> {{ 'config.assinGruposBadge' | translate }}</span>
-        <span class="assin-status-label">{{ 'config.assinGruposDesc' | translate }}</span>
-      </div>
-      <button class="btn-vip grupos" (click)="irParaGrupos()">
-        <app-icon name="grupo" [size]="16"></app-icon> {{ 'config.assinGruposIr' | translate }}
-      </button>
     </ng-container>
   </section>
 

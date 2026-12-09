@@ -45,3 +45,6 @@ desktop.ini
 # Build .NET
 bin/
 obj/
+
+# Dados locais do usuario (banco SQLite + chave de sessao)
+backend/IsekaiDesnecessario.API/dados/

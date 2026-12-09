@@ -1,15 +1,13 @@
-using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
 
 namespace IsekaiDesnecessario.API.Models;
 
-// Definição (molde) de um mau hábito — global (catálogo) ou próprio (privado).
+// Definição (molde) de um mau hábito.
 // O estado por-perfil (streak, última execução, ativo) vive em PerfilMauHabito.
-public class MauHabito : IDefinicaoConteudo
+public class MauHabito
 {
     public int Id { get; set; }
     public string Habito { get; set; } = string.Empty;
-    [JsonIgnore, NotMapped] public string Titulo => Habito;
     public int Xp { get; set; }
     public string Frequencia { get; set; } = string.Empty;
     public int? AtributoId { get; set; }
@@ -19,13 +17,7 @@ public class MauHabito : IDefinicaoConteudo
     // pode ser desativada. 0 = sem trava. Definido pelo criador do item.
     public int TravaDias { get; set; }
 
-    // ── Catálogo / autoria ───────────────────────────────
-    public EscopoConteudo Escopo { get; set; } = EscopoConteudo.Global;
-    public StatusConteudo Status { get; set; } = StatusConteudo.Aprovado;
-    public int? CriadoPorUsuarioId { get; set; }
-    [JsonIgnore] public Usuario? CriadoPor { get; set; }
-
-    // Classes RPG às quais o item é exclusivo (vazio = vale para todas). Só conteúdo global usa.
+    // Classes RPG às quais o item é exclusivo (vazio = vale para todas).
     [JsonIgnore] public ICollection<Classe> Classes { get; set; } = [];
 
     [JsonIgnore] public ICollection<PerfilMauHabito> Ativacoes { get; set; } = [];

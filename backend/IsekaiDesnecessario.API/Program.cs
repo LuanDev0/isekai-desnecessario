@@ -1,26 +1,30 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using IsekaiDesnecessario.API;
 using IsekaiDesnecessario.API.Data;
 using IsekaiDesnecessario.API.Services;
-using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Pasta com tudo que é do usuário: banco SQLite e chave de sessão. Backup = copiar essa pasta.
+var pastaDados = Path.GetFullPath(builder.Configuration["Dados:Pasta"] ?? "dados", builder.Environment.ContentRootPath);
+Directory.CreateDirectory(pastaDados);
+var chaveJwt = new ChaveJwt(pastaDados);
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddDbContext<AppDbContext>(opt =>
-    opt.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+    opt.UseSqlite($"Data Source={Path.Combine(pastaDados, "isekai.db")}"));
+builder.Services.AddSingleton(chaveJwt);
 builder.Services.AddScoped<XpService>();
 builder.Services.AddScoped<LootboxService>();
 builder.Services.AddScoped<MissaoService>();
 builder.Services.AddScoped<AuthService>();
-builder.Services.AddScoped<NotificacaoService>();
 builder.Services.AddScoped<PontosAtributoService>();
-builder.Services.AddScoped<GrupoService>();
 builder.Services.AddHostedService<DiarioLimpezaService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -33,41 +37,47 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateAudience         = true,
             ValidateLifetime         = true,
             ValidateIssuerSigningKey = true,
-            ValidIssuer              = builder.Configuration["Jwt:Issuer"],
-            ValidAudience            = builder.Configuration["Jwt:Audience"],
-            IssuerSigningKey         = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Secret"]!))
+            ValidIssuer              = AuthService.Issuer,
+            ValidAudience            = AuthService.Audience,
+            IssuerSigningKey         = chaveJwt.Chave,
         };
     });
 builder.Services.AddAuthorization();
 
-// Origens permitidas vêm do config (Cors:AllowedOrigins). Em produção, defina
-// as URLs do app; sem configuração cai para permissivo (útil em dev).
-var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
+// Só usado no modo desenvolvimento (Angular em :4200 chamando a API em :5008).
 builder.Services.AddCors(opt =>
-    opt.AddDefaultPolicy(p =>
-    {
-        if (corsOrigins is { Length: > 0 })
-            p.WithOrigins(corsOrigins).AllowAnyMethod().AllowAnyHeader();
-        else
-            p.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader();
-    }));
+    opt.AddDefaultPolicy(p => p.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader()));
 
 builder.Services.Configure<FormOptions>(opt => opt.MultipartBodyLengthLimit = Limites.TamanhoMaxFotoBytes);
 
 var app = builder.Build();
 
-// Aplica migrations pendentes automaticamente na inicialização
 using (var scope = app.Services.CreateScope())
     scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
 
 app.UseCors();
 app.UseSwagger();
 app.UseSwaggerUI();
-app.UseStaticFiles();
-app.UseHttpsRedirection();
+
+// Modo uso diário: serve o Angular compilado (npm run build) na mesma porta da API.
+var pastaFront = Path.GetFullPath(
+    builder.Configuration["Frontend:Pasta"] ?? "../../frontend/isekai-desnecessario-app/dist/isekai-desnecessario/browser",
+    builder.Environment.ContentRootPath);
+var frontCompilado = File.Exists(Path.Combine(pastaFront, "index.html"));
+PhysicalFileProvider? arquivosFront = frontCompilado ? new PhysicalFileProvider(pastaFront) : null;
+if (arquivosFront is not null)
+{
+    app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = arquivosFront });
+    app.UseStaticFiles(new StaticFileOptions { FileProvider = arquivosFront });
+}
+
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.MapGet("/health", () => Results.Ok("healthy"));
+if (arquivosFront is not null)
+    app.MapFallbackToFile("index.html", new StaticFileOptions { FileProvider = arquivosFront });
+else
+    app.Logger.LogWarning("Frontend compilado não encontrado em {Pasta} — rode 'npm run build' ou use 'npm start' (porta 4200).", pastaFront);
+
 app.Run();

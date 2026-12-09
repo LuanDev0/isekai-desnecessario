@@ -14,8 +14,6 @@
 | [MECANICAS.md](MECANICAS.md) | Regras do jogo: XP, ranks, atributos, classes, lootbox, missões, hábitos, experimentos |
 | [FRONTEND.md](FRONTEND.md) | Páginas, componentes, serviços e rotas |
 | [SKILLS.md](SKILLS.md) | Boas práticas de código C#/.NET — checklist antes de gerar/alterar código no backend |
-| [MOBILE.md](MOBILE.md) | Plano Play Store, responsividade implementada, Capacitor e Google Sign-In nativo |
-| [GRUPOS.md](GRUPOS.md) | Grupos: assinatura por Organizador, economia própria, feed e ranking (billing pendente) |
 
 ---
 
@@ -37,38 +35,28 @@ O progresso sobe **nível → rank → título**, do rank H ao SSS.
 
 ## Stack
 
-- **Backend:** ASP.NET Core 10 (Web API) + Entity Framework Core + PostgreSQL (Npgsql)
+- **Backend:** ASP.NET Core 10 (Web API) + Entity Framework Core + **SQLite** (um arquivo em `dados/isekai.db`)
 - **Frontend:** Angular 19 (standalone components)
-- **Banco:** PostgreSQL — `isekai` local em dev, instância hospedada (Railway) em produção
-- **Auth:** login Google + e-mail/senha, JWT (`[Authorize]` nas rotas de dados)
-- **Hospedagem:** API + banco no Railway
+- **Auth:** usuário + senha local, JWT (`[Authorize]` nas rotas de dados), com opção "manter conectado"
+- **Hospedagem:** nenhuma — roda só no PC, acessível pela rede de casa
 
 ## Rodando rápido
 
-```bash
-# Backend  (porta 5008)
-cd backend/IsekaiDesnecessario.API
-dotnet ef database update      # aplica migrations
-dotnet run
-
-# Frontend (porta 4200)
-cd frontend/isekai-desnecessario-app
-npm install
-npm start
+```powershell
+.\iniciar.bat     # compila o front (1ª vez), sobe a API e abre http://localhost:5008
 ```
 
-Detalhes completos em [ARQUITETURA.md](ARQUITETURA.md).
+Para desenvolver com hot reload (`dotnet run` + `npm start`) e para liberar o acesso pelo notebook, veja [ARQUITETURA.md](ARQUITETURA.md).
 
 ---
 
 ## Estado do projeto
 
 - ✅ Núcleo do jogo (perfis, hábitos, missões, recompensas, inventário, lootbox, atributos, classes, experimentos)
-- ✅ **Autenticação** — login Google **e** e-mail/senha, JWT no backend, todas as rotas de dados protegidas (`[Authorize]` + checagem de dono por perfil contra IDOR), guards no frontend (`authGuard`/`guestGuard`) e reivindicação de perfis convidados. Ver [MECANICAS.md → Contas e perfis](MECANICAS.md#contas-e-perfis-google-auth).
-- ✅ **Hospedado em produção** — API + banco no Railway; o app aponta para a URL de produção em `environment.prod.ts`.
-- ✅ `TiposMissao` com seed (`Principal`, `Secundária`, `Desafio`) — migration `SeedTiposMissao` aplicada automaticamente no startup.
-- ✅ **Responsividade mobile** — todas as páginas adaptadas: `100svh`, safe-area (`env(safe-area-inset-*)`), grids 4→2 colunas em telas pequenas, `minmax` fluidos, hover só em dispositivos que suportam (v0.3.0). Ver [MOBILE.md](MOBILE.md).
-- 🚧 **Play Store** — Capacitor instalado e APK debug gerado (`versionCode 20`, `versionName 0.20.0`). Pendente: keystore de produção, conta Play Store ($25) e política de privacidade. Login Google exigirá plugin nativo dentro da WebView (ver [MOBILE.md](MOBILE.md)).
-- 🚧 **Grupos (v0.21)** — MVP completo: assinatura separada do VIP paga pelo Organizador, planos por tamanho (5/10/30/50), conteúdo exclusivo, economia própria (XP/moedas do grupo), feed, ranking interno e convites por e-mail. **Billing pendente** (criação liberada como stub). Ver [GRUPOS.md](GRUPOS.md).
+- ✅ **v1.0 — app local e pessoal:** saiu da nuvem (Railway), do PostgreSQL e do login Google. Agora é SQLite + usuário/senha, com um processo só servindo API e front na porta 5008.
+- ✅ **Autenticação** — usuário + senha (BCrypt), JWT com chave gerada localmente, sessão de 30 dias com "manter conectado" (12h sem), checagem de dono por perfil contra IDOR, guards no frontend (`authGuard`/`guestGuard`).
+- ✅ **Catálogo único** — qualquer conta cria, edita e exclui hábitos, missões e recompensas; cada perfil ativa o que quiser. (Os antigos papéis VIP/Moderador/Admin, catálogo global × privado e fluxo de aprovação foram removidos.)
+- ✅ **Responsividade** — as páginas se adaptam a telas pequenas (útil abrindo pelo celular/notebook na rede de casa).
+- ❌ Removidos na v1.0: Grupos, assinatura VIP, notificações, aprovações, app mobile (Capacitor/Play Store), Docker e deploy no Railway.
 
 > **Fonte da verdade:** o código sempre vence esta documentação. Se algo divergir, o comportamento real está nos arquivos `.cs`/`.ts` referenciados em cada seção.
