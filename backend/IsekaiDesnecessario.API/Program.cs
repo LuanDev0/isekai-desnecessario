@@ -65,10 +65,20 @@ var pastaFront = Path.GetFullPath(
     builder.Environment.ContentRootPath);
 var frontCompilado = File.Exists(Path.Combine(pastaFront, "index.html"));
 PhysicalFileProvider? arquivosFront = frontCompilado ? new PhysicalFileProvider(pastaFront) : null;
+// index.html sem cache: senão o navegador segura a versão antiga, que aponta para os .js de antes do build.
+var opcoesFront = new StaticFileOptions
+{
+    FileProvider = arquivosFront,
+    OnPrepareResponse = ctx =>
+    {
+        if (ctx.File.Name == "index.html")
+            ctx.Context.Response.Headers.CacheControl = "no-cache";
+    },
+};
 if (arquivosFront is not null)
 {
     app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = arquivosFront });
-    app.UseStaticFiles(new StaticFileOptions { FileProvider = arquivosFront });
+    app.UseStaticFiles(opcoesFront);
 }
 
 app.UseAuthentication();
@@ -76,7 +86,7 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapGet("/health", () => Results.Ok("healthy"));
 if (arquivosFront is not null)
-    app.MapFallbackToFile("index.html", new StaticFileOptions { FileProvider = arquivosFront });
+    app.MapFallbackToFile("index.html", opcoesFront);
 else
     app.Logger.LogWarning("Frontend compilado não encontrado em {Pasta} — rode 'npm run build' ou use 'npm start' (porta 4200).", pastaFront);
 

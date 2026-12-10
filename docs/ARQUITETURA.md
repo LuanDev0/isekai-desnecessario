@@ -80,7 +80,7 @@ O PC precisa estar ligado e com o app rodando. Em Wi-Fi público (perfil "Públi
 - **Pasta de dados:** `dados/` (relativa ao projeto da API; configurável em `Dados:Pasta`). Contém o banco e a chave do JWT. **Backup = copiar essa pasta.**
 - **Banco:** `UseSqlite("Data Source=dados/isekai.db")`. `Database.Migrate()` roda na inicialização — cria o banco do zero na primeira vez e aplica migrations novas depois de um `git pull`.
 - **Autenticação:** JWT Bearer. A chave de assinatura (`dados/jwt.key`) é gerada aleatoriamente no primeiro uso pela classe `ChaveJwt` — nenhum segredo versionado. Apagar o arquivo desloga todo mundo.
-- **Front compilado:** se `dist/.../browser/index.html` existir, é servido com `UseDefaultFiles`/`UseStaticFiles` + `MapFallbackToFile("index.html")` (rotas do Angular). Sem build, a API sobe normalmente e loga um aviso.
+- **Front compilado:** se `dist/.../browser/index.html` existir, é servido com `UseDefaultFiles`/`UseStaticFiles` + `MapFallbackToFile("index.html")` (rotas do Angular). O `index.html` sai com `Cache-Control: no-cache`, para o navegador pegar o build novo sem Ctrl+F5; os `.js`/`.css` têm hash no nome e seguem em cache. Sem build, a API sobe normalmente e loga um aviso.
 - **CORS:** permissivo — só é usado no modo desenvolvimento (porta 4200 → 5008).
 - **Upload:** limite de **5 MB**; a foto é gravada no banco em base64 (`Perfil.FotoUrl` = `data:...`).
 - **DI:** `XpService`, `LootboxService`, `MissaoService`, `AuthService`, `PontosAtributoService` (Scoped), `ChaveJwt` (Singleton), `DiarioLimpezaService` (hosted).
