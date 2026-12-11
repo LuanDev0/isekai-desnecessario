@@ -254,6 +254,8 @@ export const en = {
     bonsHabitos: 'Good habits',
     mausHabitos: 'Bad habits',
     nenhumHabitoCadastrado: 'No habits registered.',
+    grupoFeitos: 'Done',
+    grupoSemCategoria: 'No category',
     desafioDoDia: 'Daily Challenge',
     desafioConcluido: 'Excellent work today, hero!',
     novoDesafioAmanha: 'New challenge tomorrow...',

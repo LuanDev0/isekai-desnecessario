@@ -34,6 +34,8 @@ Porta de entrada. Faz **login** (usuário + senha + checkbox **Manter conectado*
 ### Dashboard / Início (`/`)
 Visão geral: barra de XP, nível, rank, moedas, lista de bons/maus hábitos para marcar no dia, desafio do dia e diário de conquistas.
 
+As listas de hábitos são agrupadas por **atributo** (título na cor do atributo, em ordem alfabética; "Sem categoria" por último). Dentro de cada grupo, ordena por XP e depois por nome. Hábitos já feitos no período (em cooldown) vão para o grupo **Feitos**, no fim. Os grupos são calculados só quando os dados mudam, não num getter, para não repetir o loop NG0103.
+
 ### Missões (`/missoes`)
 Três seções colapsáveis — **Principais** (⭐ laranja), **Secundárias** (✅ azul) e **Desafios** (⚡ roxo). Cada item mostra +XP, +moedas e prazo. Inclui **Missão Sugerida** (baseada no atributo mais fraco) e a **Jornada** das últimas 12 semanas (timeline SVG).
 

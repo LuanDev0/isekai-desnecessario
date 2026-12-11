@@ -254,6 +254,8 @@ export const pt = {
     bonsHabitos: 'Bons hábitos',
     mausHabitos: 'Maus hábitos',
     nenhumHabitoCadastrado: 'Nenhum hábito cadastrado.',
+    grupoFeitos: 'Feitos',
+    grupoSemCategoria: 'Sem categoria',
     desafioDoDia: 'Desafio do Dia',
     desafioConcluido: 'Excelente trabalho hoje, herói!',
     novoDesafioAmanha: 'Novo desafio amanhã...',

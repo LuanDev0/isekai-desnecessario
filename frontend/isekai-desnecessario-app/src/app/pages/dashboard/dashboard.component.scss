@@ -290,6 +290,19 @@ $muted:   #8b949e;   // fg.subtle
   &::-webkit-scrollbar-thumb { background: $border; border-radius: 2px; }
 }
 
+.habit-group {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: $muted;
+  padding-bottom: 4px;
+  border-bottom: 1px solid $border;
+
+  &:not(:first-child) { margin-top: 8px; }
+  &.feitos { opacity: 0.7; }
+}
+
 .habit-row {
   display: flex;
   align-items: center;
