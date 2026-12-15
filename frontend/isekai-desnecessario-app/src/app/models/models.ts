@@ -7,16 +7,9 @@ export interface Classe {
   atributo?: Atributo;
 }
 
-// Papel de acesso da conta (não confundir com Classe RPG do perfil).
-export type Role = 'Usuario' | 'VIP' | 'Moderador' | 'Admin';
-
 export interface Usuario {
   id: number;
-  googleId: string;
-  email: string;
-  nome: string;
-  fotoUrl?: string | null;
-  role: Role;
+  nomeUsuario: string;
 }
 
 export interface Perfil {
@@ -51,7 +44,6 @@ export interface Recompensa {
   ativa: boolean;
   atributoId?: number | null;
   pontosNecessarios: number;
-  escopo?: EscopoConteudo;
 }
 
 export interface TipoMissao {
@@ -73,7 +65,6 @@ export interface Missao {
   dataLimite?: string | null;
   missaoPrincipalId?: number | null;
   atributoId?: number | null;
-  escopo?: EscopoConteudo;
 }
 
 export interface JornadaSemana {
@@ -114,7 +105,6 @@ export interface BomHabito {
   streak: number;
   ultimaExecucao?: string | null;
   atributoId?: number | null;
-  escopo?: EscopoConteudo;
 }
 
 export interface DiarioAcao {
@@ -153,12 +143,9 @@ export interface MauHabito {
   streak: number;
   ultimaExecucao?: string | null;
   atributoId?: number | null;
-  escopo?: EscopoConteudo;
 }
 
 // ── Catálogo (definição + estado no perfil) ──────────
-export type EscopoConteudo = 'Global' | 'Proprio';
-export type StatusConteudo = 'Aprovado' | 'Pendente' | 'Rejeitado';
 
 export interface HabitoCatalogo {
   id: number;
@@ -166,8 +153,6 @@ export interface HabitoCatalogo {
   xp: number;
   frequencia: string;
   atributoId?: number | null;
-  escopo: EscopoConteudo;
-  status: StatusConteudo;
   ativo: boolean;
   classeIds: number[];
   bloqueado: boolean;
@@ -183,8 +168,6 @@ export interface MissaoCatalogo {
   dataLimite?: string | null;
   missaoPrincipalId?: number | null;
   atributoId?: number | null;
-  escopo: EscopoConteudo;
-  status: StatusConteudo;
   ativo: boolean;
   classeIds: number[];
   bloqueado: boolean;
@@ -199,20 +182,9 @@ export interface RecompensaCatalogo {
   ativa: boolean;
   atributoId?: number | null;
   pontosNecessarios: number;
-  escopo: EscopoConteudo;
-  status: StatusConteudo;
   ativo: boolean;
   classeIds: number[];
   bloqueado: boolean;
-}
-
-// Item pendente de aprovação (unificado entre tipos), para a tela do admin.
-export interface Pendente {
-  tipo: 'bomhabito' | 'mauhabito' | 'missao' | 'recompensa';
-  id: number;
-  titulo: string;
-  criadoPorUsuarioId?: number | null;
-  autorNome?: string | null;
 }
 
 export interface PerfilRanking {
@@ -235,112 +207,4 @@ export interface PerfilRankingAtributo {
   fotoUrl:     string | null;
   classeId:    number | null;
   totalPontos: number;
-}
-
-// Notificação in-app (sininho). Tipo: 'pendente' | 'rejeitado' | 'modificado' | 'convite' | 'grupo'.
-export interface Notificacao {
-  id: number;
-  usuarioId: number;
-  tipo: string;
-  mensagem: string;
-  lida: boolean;
-  criadaEm: string;
-}
-
-// ── Grupos (assinatura separada do VIP; economia própria) ──
-export type PlanoGrupo = 'Starter' | 'Standard' | 'Pro' | 'Max';
-
-export interface GrupoResumo {
-  id: number;
-  nome: string;
-  plano: PlanoGrupo;
-  maxMembros: number;
-  ativo: boolean;
-  organizador: boolean;
-  totalMembros: number;
-  membro: boolean;
-  xpGrupo?: number | null;
-  moedasGrupo?: number | null;
-}
-
-export interface GrupoMeuSaldo {
-  xpGrupo: number;
-  moedasGrupo: number;
-}
-
-export interface GrupoMembroInfo {
-  id: number;
-  perfilId: number;
-  nome: string;
-  fotoUrl?: string | null;
-  xpGrupo: number;
-  moedasGrupo: number;
-  organizador: boolean;
-  entrouEm: string;
-}
-
-export interface GrupoHabito {
-  id: number;
-  habito: string;
-  xp: number;
-  frequencia: string;
-  ultimaExecucao?: string | null;
-  disponivel: boolean;
-}
-
-export interface GrupoMissao {
-  id: number;
-  titulo: string;
-  recompensaXp: number;
-  recompensaMoedas: number;
-  dataLimite?: string | null;
-  concluida: boolean;
-  concluidaEm?: string | null;
-  totalConclusoes: number;
-}
-
-export interface GrupoRecompensa {
-  id: number;
-  nome: string;
-  custo: number;
-  meusResgates: number;
-}
-
-export interface GrupoFeedEvento {
-  tipo: string;
-  mensagem: string;
-  criadoEm: string;
-}
-
-export interface GrupoConviteEnviado {
-  id: number;
-  email: string;
-  criadoEm: string;
-}
-
-export interface GrupoConvitePendente {
-  id: number;
-  grupoId: number;
-  grupoNome: string;
-  plano: PlanoGrupo;
-  totalMembros: number;
-  maxMembros: number;
-  criadoEm: string;
-}
-
-export interface GrupoDetalhe {
-  id: number;
-  nome: string;
-  plano: PlanoGrupo;
-  maxMembros: number;
-  ativo: boolean;
-  organizador: boolean;
-  criadoEm: string;
-  membro?: GrupoMeuSaldo | null;
-  membros: GrupoMembroInfo[];
-  habitos: GrupoHabito[];
-  missoes: GrupoMissao[];
-  recompensas: GrupoRecompensa[];
-  feed: GrupoFeedEvento[];
-  convites?: GrupoConviteEnviado[] | null;
 }

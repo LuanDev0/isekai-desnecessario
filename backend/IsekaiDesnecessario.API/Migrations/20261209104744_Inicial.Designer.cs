@@ -5,49 +5,106 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
 namespace IsekaiDesnecessario.API.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260619150741_SeedTiposMissao")]
-    partial class SeedTiposMissao
+    [Migration("20261209104744_Inicial")]
+    partial class Inicial
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.8")
-                .HasAnnotation("Relational:MaxIdentifierLength", 63);
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.8");
 
-            NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+            modelBuilder.Entity("BomHabitoClasse", b =>
+                {
+                    b.Property<int>("BomHabitoId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ClassesId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("BomHabitoId", "ClassesId");
+
+                    b.HasIndex("ClassesId");
+
+                    b.ToTable("BomHabitoClasse");
+                });
+
+            modelBuilder.Entity("ClasseMauHabito", b =>
+                {
+                    b.Property<int>("ClassesId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MauHabitoId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("ClassesId", "MauHabitoId");
+
+                    b.HasIndex("MauHabitoId");
+
+                    b.ToTable("ClasseMauHabito");
+                });
+
+            modelBuilder.Entity("ClasseMissao", b =>
+                {
+                    b.Property<int>("ClassesId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MissaoId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("ClassesId", "MissaoId");
+
+                    b.HasIndex("MissaoId");
+
+                    b.ToTable("ClasseMissao");
+                });
+
+            modelBuilder.Entity("ClasseRecompensa", b =>
+                {
+                    b.Property<int>("ClassesId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("RecompensaId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("ClassesId", "RecompensaId");
+
+                    b.HasIndex("RecompensaId");
+
+                    b.ToTable("ClasseRecompensa");
+                });
 
             modelBuilder.Entity("IsekaiDesnecessario.API.Models.Atributo", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Cor")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Descricao")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Emoji")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Icone")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Nome")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -60,6 +117,7 @@ namespace IsekaiDesnecessario.API.Migrations
                             Cor = "#58a6ff",
                             Descricao = "Estudar, fazer cursos, resolver exercícios",
                             Emoji = "🧠",
+                            Icone = "inteligencia",
                             Nome = "Inteligência"
                         },
                         new
@@ -68,6 +126,7 @@ namespace IsekaiDesnecessario.API.Migrations
                             Cor = "#bc8cff",
                             Descricao = "Ler livros, podcasts, reflexão",
                             Emoji = "📚",
+                            Icone = "sabedoria",
                             Nome = "Sabedoria"
                         },
                         new
@@ -76,6 +135,7 @@ namespace IsekaiDesnecessario.API.Migrations
                             Cor = "#3fb950",
                             Descricao = "Treinar, academia, exercícios físicos",
                             Emoji = "💪",
+                            Icone = "fisico",
                             Nome = "Físico"
                         },
                         new
@@ -84,6 +144,7 @@ namespace IsekaiDesnecessario.API.Migrations
                             Cor = "#f78166",
                             Descricao = "Tarefas domésticas, rotina, pontualidade",
                             Emoji = "⚙️",
+                            Icone = "disciplina",
                             Nome = "Disciplina"
                         },
                         new
@@ -92,6 +153,7 @@ namespace IsekaiDesnecessario.API.Migrations
                             Cor = "#ffd700",
                             Descricao = "Pomodoro, sem celular, deep work",
                             Emoji = "🎯",
+                            Icone = "foco",
                             Nome = "Foco"
                         },
                         new
@@ -100,6 +162,7 @@ namespace IsekaiDesnecessario.API.Migrations
                             Cor = "#f85149",
                             Descricao = "Sono, hidratação, dieta, pausas",
                             Emoji = "❤️",
+                            Icone = "vitalidade",
                             Nome = "Vitalidade"
                         });
                 });
@@ -108,38 +171,28 @@ namespace IsekaiDesnecessario.API.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<int?>("AtributoId")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Frequencia")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Habito")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
-                    b.Property<int>("PerfilId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("Streak")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime?>("UltimaExecucao")
-                        .HasColumnType("timestamp with time zone");
+                    b.Property<int>("TravaDias")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Xp")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
                     b.HasIndex("AtributoId");
-
-                    b.HasIndex("PerfilId");
 
                     b.ToTable("BonsHabitos");
                 });
@@ -148,23 +201,21 @@ namespace IsekaiDesnecessario.API.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("AtributoId")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Emoji")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Nome")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("NomeFeminino")
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -227,27 +278,25 @@ namespace IsekaiDesnecessario.API.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("Data")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Emoji")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Mensagem")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("PerfilId")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Tipo")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -260,32 +309,30 @@ namespace IsekaiDesnecessario.API.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<bool>("Ativo")
-                        .HasColumnType("boolean");
+                        .HasColumnType("INTEGER");
 
                     b.Property<bool>("Convertido")
-                        .HasColumnType("boolean");
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("DataInicio")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Descricao")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("DuracaoDias")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("PerfilId")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Titulo")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -298,15 +345,13 @@ namespace IsekaiDesnecessario.API.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("Data")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("ExperimentoId")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
@@ -319,28 +364,26 @@ namespace IsekaiDesnecessario.API.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateOnly>("Data")
-                        .HasColumnType("date");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("Moedas")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Nivel")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("PerfilId")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("XpHoje")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("XpPorHoraJson")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -353,39 +396,37 @@ namespace IsekaiDesnecessario.API.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("DataCompra")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("DataUso")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Descricao")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Emoji")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Nome")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("PerfilId")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Preco")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("RecompensaId")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<bool>("Usado")
-                        .HasColumnType("boolean");
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
@@ -398,38 +439,28 @@ namespace IsekaiDesnecessario.API.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<int?>("AtributoId")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Frequencia")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Habito")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
-                    b.Property<int>("PerfilId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("Streak")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime?>("UltimaExecucao")
-                        .HasColumnType("timestamp with time zone");
+                    b.Property<int>("TravaDias")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Xp")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
                     b.HasIndex("AtributoId");
-
-                    b.HasIndex("PerfilId");
 
                     b.ToTable("MausHabitos");
                 });
@@ -438,49 +469,36 @@ namespace IsekaiDesnecessario.API.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<int?>("AtributoId")
-                        .HasColumnType("integer");
-
-                    b.Property<bool>("Concluida")
-                        .HasColumnType("boolean");
-
-                    b.Property<DateTime?>("ConcluidaEm")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("DataLimite")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("TEXT");
 
                     b.Property<int?>("MissaoPrincipalId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("PerfilId")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("RecompensaMoedas")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("RecompensaXp")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("Streak")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("TipoId")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Titulo")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TravaDias")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
                     b.HasIndex("AtributoId");
-
-                    b.HasIndex("PerfilId");
 
                     b.HasIndex("TipoId");
 
@@ -491,60 +509,64 @@ namespace IsekaiDesnecessario.API.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<int?>("ClasseId")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("DataXpHoje")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("DesafioConcluidoEm")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("DesafioRecusadoEm")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("FotoUrl")
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Genero")
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("Moedas")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Nivel")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Nome")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Principal")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("PrincipalDesde")
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("ProximoNivelXp")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Rank")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Titulo")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("UltimaLootbox")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("TEXT");
 
                     b.Property<int?>("UsuarioId")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Xp")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("XpHoje")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
@@ -555,46 +577,193 @@ namespace IsekaiDesnecessario.API.Migrations
                     b.ToTable("Perfis");
                 });
 
+            modelBuilder.Entity("IsekaiDesnecessario.API.Models.PerfilBomHabito", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("BomHabitoId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PerfilId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Streak")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("TravadoAte")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UltimaExecucao")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BomHabitoId");
+
+                    b.HasIndex("PerfilId", "BomHabitoId")
+                        .IsUnique();
+
+                    b.ToTable("PerfilBonsHabitos");
+                });
+
+            modelBuilder.Entity("IsekaiDesnecessario.API.Models.PerfilMauHabito", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MauHabitoId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PerfilId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Streak")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("TravadoAte")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UltimaExecucao")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MauHabitoId");
+
+                    b.HasIndex("PerfilId", "MauHabitoId")
+                        .IsUnique();
+
+                    b.ToTable("PerfilMausHabitos");
+                });
+
+            modelBuilder.Entity("IsekaiDesnecessario.API.Models.PerfilMissao", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Concluida")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("ConcluidaEm")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("MissaoId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PerfilId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Streak")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("TravadoAte")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MissaoId");
+
+                    b.HasIndex("PerfilId", "MissaoId")
+                        .IsUnique();
+
+                    b.ToTable("PerfilMissoes");
+                });
+
+            modelBuilder.Entity("IsekaiDesnecessario.API.Models.PerfilRecompensa", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PerfilId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("RecompensaId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("TravadoAte")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecompensaId");
+
+                    b.HasIndex("PerfilId", "RecompensaId")
+                        .IsUnique();
+
+                    b.ToTable("PerfilRecompensas");
+                });
+
+            modelBuilder.Entity("IsekaiDesnecessario.API.Models.PontosAtributo", b =>
+                {
+                    b.Property<int>("PerfilId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AtributoId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Total")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("PerfilId", "AtributoId");
+
+                    b.HasIndex("AtributoId");
+
+                    b.ToTable("PontosAtributos");
+                });
+
             modelBuilder.Entity("IsekaiDesnecessario.API.Models.Recompensa", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<bool>("Ativa")
-                        .HasColumnType("boolean");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int?>("AtributoId")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Descricao")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Emoji")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Nome")
                         .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<int>("PerfilId")
-                        .HasColumnType("integer");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("PontosNecessarios")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Preco")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("TravaDias")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
                     b.HasIndex("AtributoId");
-
-                    b.HasIndex("PerfilId");
 
                     b.ToTable("Recompensas");
                 });
@@ -603,21 +772,19 @@ namespace IsekaiDesnecessario.API.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("AtributoId")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("Data")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("PerfilId")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Pontos")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
@@ -632,13 +799,11 @@ namespace IsekaiDesnecessario.API.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Nome")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -666,45 +831,88 @@ namespace IsekaiDesnecessario.API.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("CriadoEm")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("TEXT");
 
-                    b.Property<string>("Email")
+                    b.Property<string>("NomeUsuario")
                         .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<bool>("EmailVerificado")
-                        .HasColumnType("boolean");
-
-                    b.Property<string>("FotoUrl")
-                        .HasColumnType("text");
-
-                    b.Property<string>("GoogleId")
-                        .HasColumnType("text");
-
-                    b.Property<string>("Nome")
-                        .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("SenhaHash")
-                        .HasColumnType("text");
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTime>("UltimoLogin")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Email")
-                        .IsUnique();
-
-                    b.HasIndex("GoogleId")
+                    b.HasIndex("NomeUsuario")
                         .IsUnique();
 
                     b.ToTable("Usuarios");
+                });
+
+            modelBuilder.Entity("BomHabitoClasse", b =>
+                {
+                    b.HasOne("IsekaiDesnecessario.API.Models.BomHabito", null)
+                        .WithMany()
+                        .HasForeignKey("BomHabitoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IsekaiDesnecessario.API.Models.Classe", null)
+                        .WithMany()
+                        .HasForeignKey("ClassesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClasseMauHabito", b =>
+                {
+                    b.HasOne("IsekaiDesnecessario.API.Models.Classe", null)
+                        .WithMany()
+                        .HasForeignKey("ClassesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IsekaiDesnecessario.API.Models.MauHabito", null)
+                        .WithMany()
+                        .HasForeignKey("MauHabitoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClasseMissao", b =>
+                {
+                    b.HasOne("IsekaiDesnecessario.API.Models.Classe", null)
+                        .WithMany()
+                        .HasForeignKey("ClassesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IsekaiDesnecessario.API.Models.Missao", null)
+                        .WithMany()
+                        .HasForeignKey("MissaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClasseRecompensa", b =>
+                {
+                    b.HasOne("IsekaiDesnecessario.API.Models.Classe", null)
+                        .WithMany()
+                        .HasForeignKey("ClassesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IsekaiDesnecessario.API.Models.Recompensa", null)
+                        .WithMany()
+                        .HasForeignKey("RecompensaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("IsekaiDesnecessario.API.Models.BomHabito", b =>
@@ -714,15 +922,7 @@ namespace IsekaiDesnecessario.API.Migrations
                         .HasForeignKey("AtributoId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("IsekaiDesnecessario.API.Models.Perfil", "Perfil")
-                        .WithMany("BonsHabitos")
-                        .HasForeignKey("PerfilId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.Navigation("Atributo");
-
-                    b.Navigation("Perfil");
                 });
 
             modelBuilder.Entity("IsekaiDesnecessario.API.Models.Classe", b =>
@@ -798,15 +998,7 @@ namespace IsekaiDesnecessario.API.Migrations
                         .HasForeignKey("AtributoId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("IsekaiDesnecessario.API.Models.Perfil", "Perfil")
-                        .WithMany("MausHabitos")
-                        .HasForeignKey("PerfilId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.Navigation("Atributo");
-
-                    b.Navigation("Perfil");
                 });
 
             modelBuilder.Entity("IsekaiDesnecessario.API.Models.Missao", b =>
@@ -816,12 +1008,6 @@ namespace IsekaiDesnecessario.API.Migrations
                         .HasForeignKey("AtributoId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("IsekaiDesnecessario.API.Models.Perfil", "Perfil")
-                        .WithMany("Missoes")
-                        .HasForeignKey("PerfilId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("IsekaiDesnecessario.API.Models.TipoMissao", "Tipo")
                         .WithMany("Missoes")
                         .HasForeignKey("TipoId")
@@ -829,8 +1015,6 @@ namespace IsekaiDesnecessario.API.Migrations
                         .IsRequired();
 
                     b.Navigation("Atributo");
-
-                    b.Navigation("Perfil");
 
                     b.Navigation("Tipo");
                 });
@@ -852,15 +1036,92 @@ namespace IsekaiDesnecessario.API.Migrations
                     b.Navigation("Usuario");
                 });
 
-            modelBuilder.Entity("IsekaiDesnecessario.API.Models.Recompensa", b =>
+            modelBuilder.Entity("IsekaiDesnecessario.API.Models.PerfilBomHabito", b =>
+                {
+                    b.HasOne("IsekaiDesnecessario.API.Models.BomHabito", "BomHabito")
+                        .WithMany("Ativacoes")
+                        .HasForeignKey("BomHabitoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IsekaiDesnecessario.API.Models.Perfil", "Perfil")
+                        .WithMany("BonsHabitos")
+                        .HasForeignKey("PerfilId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("BomHabito");
+
+                    b.Navigation("Perfil");
+                });
+
+            modelBuilder.Entity("IsekaiDesnecessario.API.Models.PerfilMauHabito", b =>
+                {
+                    b.HasOne("IsekaiDesnecessario.API.Models.MauHabito", "MauHabito")
+                        .WithMany("Ativacoes")
+                        .HasForeignKey("MauHabitoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IsekaiDesnecessario.API.Models.Perfil", "Perfil")
+                        .WithMany("MausHabitos")
+                        .HasForeignKey("PerfilId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MauHabito");
+
+                    b.Navigation("Perfil");
+                });
+
+            modelBuilder.Entity("IsekaiDesnecessario.API.Models.PerfilMissao", b =>
+                {
+                    b.HasOne("IsekaiDesnecessario.API.Models.Missao", "Missao")
+                        .WithMany("Ativacoes")
+                        .HasForeignKey("MissaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IsekaiDesnecessario.API.Models.Perfil", "Perfil")
+                        .WithMany("Missoes")
+                        .HasForeignKey("PerfilId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Missao");
+
+                    b.Navigation("Perfil");
+                });
+
+            modelBuilder.Entity("IsekaiDesnecessario.API.Models.PerfilRecompensa", b =>
+                {
+                    b.HasOne("IsekaiDesnecessario.API.Models.Perfil", "Perfil")
+                        .WithMany("Recompensas")
+                        .HasForeignKey("PerfilId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IsekaiDesnecessario.API.Models.Recompensa", "Recompensa")
+                        .WithMany("Ativacoes")
+                        .HasForeignKey("RecompensaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Perfil");
+
+                    b.Navigation("Recompensa");
+                });
+
+            modelBuilder.Entity("IsekaiDesnecessario.API.Models.PontosAtributo", b =>
                 {
                     b.HasOne("IsekaiDesnecessario.API.Models.Atributo", "Atributo")
                         .WithMany()
                         .HasForeignKey("AtributoId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.HasOne("IsekaiDesnecessario.API.Models.Perfil", "Perfil")
-                        .WithMany("Recompensas")
+                        .WithMany()
                         .HasForeignKey("PerfilId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -868,6 +1129,16 @@ namespace IsekaiDesnecessario.API.Migrations
                     b.Navigation("Atributo");
 
                     b.Navigation("Perfil");
+                });
+
+            modelBuilder.Entity("IsekaiDesnecessario.API.Models.Recompensa", b =>
+                {
+                    b.HasOne("IsekaiDesnecessario.API.Models.Atributo", "Atributo")
+                        .WithMany()
+                        .HasForeignKey("AtributoId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Atributo");
                 });
 
             modelBuilder.Entity("IsekaiDesnecessario.API.Models.SnapshotAtributo", b =>
@@ -898,6 +1169,11 @@ namespace IsekaiDesnecessario.API.Migrations
                     b.Navigation("Missoes");
                 });
 
+            modelBuilder.Entity("IsekaiDesnecessario.API.Models.BomHabito", b =>
+                {
+                    b.Navigation("Ativacoes");
+                });
+
             modelBuilder.Entity("IsekaiDesnecessario.API.Models.Classe", b =>
                 {
                     b.Navigation("Perfis");
@@ -906,6 +1182,16 @@ namespace IsekaiDesnecessario.API.Migrations
             modelBuilder.Entity("IsekaiDesnecessario.API.Models.Experimento", b =>
                 {
                     b.Navigation("Dias");
+                });
+
+            modelBuilder.Entity("IsekaiDesnecessario.API.Models.MauHabito", b =>
+                {
+                    b.Navigation("Ativacoes");
+                });
+
+            modelBuilder.Entity("IsekaiDesnecessario.API.Models.Missao", b =>
+                {
+                    b.Navigation("Ativacoes");
                 });
 
             modelBuilder.Entity("IsekaiDesnecessario.API.Models.Perfil", b =>
@@ -921,6 +1207,11 @@ namespace IsekaiDesnecessario.API.Migrations
                     b.Navigation("Missoes");
 
                     b.Navigation("Recompensas");
+                });
+
+            modelBuilder.Entity("IsekaiDesnecessario.API.Models.Recompensa", b =>
+                {
+                    b.Navigation("Ativacoes");
                 });
 
             modelBuilder.Entity("IsekaiDesnecessario.API.Models.TipoMissao", b =>

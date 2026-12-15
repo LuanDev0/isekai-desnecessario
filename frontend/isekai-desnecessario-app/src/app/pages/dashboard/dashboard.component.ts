@@ -8,9 +8,17 @@ import { LanguageService, LangCode } from '../../services/language.service';
 import { ProfileSelectorComponent } from '../../components/profile-selector/profile-selector.component';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { IconComponent } from '../../components/icon/icon.component';
-import { BomHabito, DiarioAcao, MauHabito, Perfil } from '../../models/models';
+import { Atributo, BomHabito, DiarioAcao, MauHabito, Perfil } from '../../models/models';
 
 const API_BASE = environment.apiUrl.replace('/api', '');
+
+interface GrupoHabitos<T> {
+  chave: string;
+  titulo: string;
+  cor: string | null;
+  feitos: boolean;
+  itens: T[];
+}
 
 @Component({
   selector: 'app-dashboard',
@@ -33,6 +41,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   perfil: Perfil | null = null;
   bonsHabitos: BomHabito[] = [];
   mausHabitos: MauHabito[] = [];
+  atributos: Atributo[] = [];
+  // Calculados só quando os dados mudam: getter com array novo a cada ciclo gera o loop NG0103.
+  gruposBons: GrupoHabitos<BomHabito>[] = [];
+  gruposMaus: GrupoHabitos<MauHabito>[] = [];
   diario: DiarioAcao[] = [];
   fotoPreview: string | null = null;
   fotoErro = false;
@@ -64,8 +76,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
   carregarDados() {
     const id = this.profile.id;
     this.api.getPerfil(id).subscribe({ next: p => { this.perfil = p; this.profile.setPerfilAtivo(p); } });
-    this.api.getBonsHabitos(id).subscribe({ next: h => this.bonsHabitos = this.ordenarHabitos(h) });
-    this.api.getMausHabitos(id).subscribe({ next: h => this.mausHabitos = this.ordenarHabitos(h) });
+    this.api.getAtributos().subscribe({ next: a => { this.atributos = a; this.agruparHabitos(); } });
+    this.api.getBonsHabitos(id).subscribe({ next: h => { this.bonsHabitos = this.ordenarHabitos(h); this.agruparHabitos(); } });
+    this.api.getMausHabitos(id).subscribe({ next: h => { this.mausHabitos = this.ordenarHabitos(h); this.agruparHabitos(); } });
     this.api.getDiario(id).subscribe({ next: d => this.diario = d });
   }
 
@@ -129,6 +142,47 @@ export class DashboardComponent implements OnInit, OnDestroy {
       if (dispA !== dispB) return dispA - dispB;
       return a.xp - b.xp;
     });
+  }
+
+  trackGrupo = (_: number, g: GrupoHabitos<unknown>) => g.chave;
+  trackHabito = (_: number, h: BomHabito | MauHabito) => h.id;
+
+  private agruparHabitos() {
+    this.gruposBons = this.montarGrupos(this.bonsHabitos);
+    this.gruposMaus = this.montarGrupos(this.mausHabitos);
+  }
+
+  // Categoria (A-Z, "Sem categoria" por último) → XP → nome; os já feitos vão para o grupo "Feitos" no fim.
+  private montarGrupos<T extends BomHabito | MauHabito>(lista: T[]): GrupoHabitos<T>[] {
+    const porXpENome = (a: T, b: T) => a.xp - b.xp || a.habito.localeCompare(b.habito, 'pt-BR');
+    const porCategoria = new Map<number | null, T[]>();
+    const feitos: T[] = [];
+
+    for (const h of lista) {
+      if (!this.estaDisponivel(h)) { feitos.push(h); continue; }
+      const id = h.atributoId ?? null;
+      if (!porCategoria.has(id)) porCategoria.set(id, []);
+      porCategoria.get(id)!.push(h);
+    }
+
+    const grupos: GrupoHabitos<T>[] = [...porCategoria.entries()].map(([id, itens]) => {
+      const attr = this.atributos.find(a => a.id === id);
+      return {
+        chave: `a${id}`,
+        titulo: attr?.nome ?? this.lang.translate('dashboard.grupoSemCategoria'),
+        cor: attr?.cor ?? null,
+        feitos: false,
+        itens: itens.sort(porXpENome),
+      };
+    });
+    grupos.sort((a, b) => {
+      const semA = a.cor === null ? 1 : 0, semB = b.cor === null ? 1 : 0;
+      return semA - semB || a.titulo.localeCompare(b.titulo, 'pt-BR');
+    });
+
+    if (feitos.length)
+      grupos.push({ chave: 'feitos', titulo: this.lang.translate('dashboard.grupoFeitos'), cor: null, feitos: true, itens: feitos.sort(porXpENome) });
+    return grupos;
   }
 
   get fotoAtual(): string | null {
@@ -222,6 +276,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     if (!this.estaDisponivel(habito)) return;
     this.aplicarXpOtimista(habito.xp);
     habito.ultimaExecucao = new Date().toISOString();
+    this.agruparHabitos();
     this.api.completarBomHabito(habito.id, this.perfil!.id).subscribe(() => this.carregarDados());
   }
 
@@ -242,6 +297,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     if (!this.estaDisponivel(habito)) return;
     this.aplicarXpOtimista(-habito.xp);
     habito.ultimaExecucao = new Date().toISOString();
+    this.agruparHabitos();
     this.api.registrarMauHabito(habito.id, this.perfil!.id).subscribe(() => this.carregarDados());
   }
 

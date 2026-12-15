@@ -81,6 +81,7 @@ export class StatusComponent implements OnInit {
     this.loaded++;
     if (this.loaded >= this.total) {
       this.carregando = false;
+      this.atributosDisplay = this.montarAtributosDisplay();
       // Salva snapshot após carregar (idempotente — só salva uma vez por dia)
       const dados = this.atributosDisplay.map(a => ({ atributoId: a.id, pontos: a.valor }));
       if (dados.length > 0) {
@@ -101,7 +102,12 @@ export class StatusComponent implements OnInit {
   }
 
   // ── Atributos RPG ─────────────────────────────────────
-  get atributosDisplay(): AtributoDisplay[] {
+  // Campo calculado uma vez quando os dados chegam, não getter: um getter devolvia objetos
+  // novos a cada ciclo, o *ngFor recriava as linhas (e o TranslatePipe delas, que marca a
+  // view no construtor) e a detecção de mudanças entrava em loop (NG0103).
+  atributosDisplay: AtributoDisplay[] = [];
+
+  private montarAtributosDisplay(): AtributoDisplay[] {
     return this.atributos.map(attr => {
       const bonsVinculados    = this.bonsHabitos.filter(h => h.atributoId === attr.id);
       const mausVinculados    = this.mausHabitos.filter(h => h.atributoId === attr.id);

@@ -10,8 +10,6 @@ import { LanguageService, LangCode } from '../../services/language.service';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { IconComponent } from '../../components/icon/icon.component';
 import { Classe, Perfil, Usuario } from '../../models/models';
-import { Capacitor } from '@capacitor/core';
-import { GoogleAuth } from '@codetrix-studio/capacitor-google-auth';
 
 const API_BASE = environment.apiUrl.replace('/api', '');
 
@@ -37,17 +35,14 @@ export class CadastroComponent implements OnInit {
   classes:      Classe[] = [];
 
   // ── Estado de tela ────────────────────────────────
-  tela: 'inicio' | 'login' | 'registro' | 'perfis' | 'cadastro' = 'inicio';
+  tela: 'login' | 'registro' | 'perfis' | 'cadastro' = 'login';
 
-  // ── Formulários ───────────────────────────────────
-  loginEmail  = '';
-  loginSenha  = '';
-  regNome     = '';
-  regEmail    = '';
-  regSenha    = '';
-  regConfirma = '';
-  mostrarSenha        = false;
-  mostrarSenhaConfirma = false;
+  // ── Formulário de acesso ──────────────────────────
+  nomeUsuario     = '';
+  senha           = '';
+  confirmaSenha   = '';
+  manterConectado = true;
+  mostrarSenha    = false;
 
   // ── Novo perfil ───────────────────────────────────
   novoNome           = '';
@@ -66,7 +61,7 @@ export class CadastroComponent implements OnInit {
     return this.generoSelecionado === 'Feminino' ? (c.nomeFeminino ?? c.nome) : c.nome;
   }
 
-  async ngOnInit() {
+  ngOnInit() {
     if (this.auth.isLogado() && this.profile.getSavedId()) {
       this.router.navigate(['/']);
       return;
@@ -74,63 +69,6 @@ export class CadastroComponent implements OnInit {
     this.api.getClasses().subscribe({ next: c => this.classes = c });
     this.usuario = this.auth.usuario();
     if (this.usuario) this.carregarPerfisDoUsuario();
-    if (environment.googleClientId) {
-      if (Capacitor.isNativePlatform()) {
-        GoogleAuth.initialize({ clientId: environment.googleClientId, scopes: ['profile', 'email'] });
-        try { await GoogleAuth.signOut(); } catch {}
-      } else {
-        this.tentarIniciarGoogle();
-      }
-    }
-  }
-
-  private tentarIniciarGoogle() {
-    if (Capacitor.isNativePlatform()) return; // plugin nativo não precisa de init
-    if ((window as any)['google']?.accounts?.id) {
-      this.auth.initGoogleSignIn(idToken => this.onGoogleToken(idToken));
-    } else {
-      setTimeout(() => this.tentarIniciarGoogle(), 150);
-    }
-  }
-
-  async loginGoogle() {
-    if (Capacitor.isNativePlatform()) {
-      try {
-        const user = await GoogleAuth.signIn();
-        const idToken = user.authentication.idToken;
-        if (idToken) this.onGoogleToken(idToken);
-        else this.erro = 'Não foi possível obter o token do Google.';
-      } catch {
-        this.erro = 'Login com Google cancelado ou falhou.';
-      }
-    } else {
-      if (!this.auth.abrirPopupGoogle()) {
-        this.erro = 'Google ainda carregando, tente novamente em instantes.';
-      }
-    }
-  }
-
-  // ── Autenticação Google ───────────────────────────
-  onGoogleToken(idToken: string) {
-    this.carregando = true;
-    this.erro = '';
-    this.auth.loginComGoogle(idToken).subscribe({
-      next: res => {
-        this.usuario = res.usuario;
-        this.perfis  = res.perfis;
-        if (this.perfis.length === 0) {
-          this.api.getOrfaos().subscribe({
-            next: orfaos => { this.perfisOrfaos = orfaos; this.carregando = false; this.tela = 'perfis'; },
-            error: ()    => { this.carregando = false; this.tela = 'perfis'; }
-          });
-        } else {
-          this.perfisOrfaos = [];
-          this.carregando = false;
-          this.tela = 'perfis';
-        }
-      },
-      error: () => { this.erro = 'Erro ao autenticar com Google.'; this.carregando = false; }
-    });
   }
 
   reivindicarOrfao(orfao: Perfil) {
@@ -151,31 +89,26 @@ export class CadastroComponent implements OnInit {
     });
   }
 
-  // ── Login email/senha ─────────────────────────────
   fazerLogin() {
-    if (!this.loginEmail || !this.loginSenha) { this.erro = 'Preencha e-mail e senha.'; return; }
+    if (!this.nomeUsuario.trim() || !this.senha) { this.erro = 'Preencha usuário e senha.'; return; }
     this.salvando = true;
     this.erro = '';
-    this.auth.login(this.loginEmail, this.loginSenha).subscribe({
+    this.auth.login(this.nomeUsuario, this.senha, this.manterConectado).subscribe({
       next: res => this.aposAuth(res),
       error: err => {
-        this.erro = err.error?.erro ?? 'E-mail ou senha incorretos.';
+        this.erro = err.error?.erro ?? 'Usuário ou senha incorretos.';
         this.salvando = false;
       }
     });
   }
 
-  // ── Registro email/senha ──────────────────────────
   fazerRegistro() {
-    if (!this.regNome.trim()) { this.erro = 'Digite seu nome.'; return; }
-    if (!this.regEmail)       { this.erro = 'Digite seu e-mail.'; return; }
-    if (this.regSenha.length < 8) { this.erro = 'A senha deve ter pelo menos 8 caracteres.'; return; }
-    if (!this.regSenha.match(/[A-Z]/)) { this.erro = 'A senha deve conter pelo menos uma letra maiúscula.'; return; }
-    if (!this.regSenha.match(/[0-9]/)) { this.erro = 'A senha deve conter pelo menos um número.'; return; }
-    if (this.regSenha !== this.regConfirma) { this.erro = 'As senhas não coincidem.'; return; }
+    if (this.nomeUsuario.trim().length < 3) { this.erro = 'O usuário deve ter pelo menos 3 caracteres.'; return; }
+    if (this.senha.length < 4) { this.erro = 'A senha deve ter pelo menos 4 caracteres.'; return; }
+    if (this.senha !== this.confirmaSenha) { this.erro = 'As senhas não coincidem.'; return; }
     this.salvando = true;
     this.erro = '';
-    this.auth.registrar(this.regNome, this.regEmail, this.regSenha).subscribe({
+    this.auth.registrar(this.nomeUsuario, this.senha, this.manterConectado).subscribe({
       next: res => this.aposAuth(res),
       error: err => {
         this.erro = err.error?.erro ?? 'Erro ao criar conta.';
@@ -196,7 +129,7 @@ export class CadastroComponent implements OnInit {
     this.carregando = true;
     this.api.getMeusPerfis().subscribe({
       next: p => { this.perfis = p; this.carregando = false; this.tela = 'perfis'; },
-      error: () => { this.carregando = false; this.tela = 'inicio'; }
+      error: () => { this.carregando = false; this.tela = 'login'; }
     });
   }
 
@@ -241,14 +174,14 @@ export class CadastroComponent implements OnInit {
     this.router.navigate(['/']);
   }
 
-  irTela(tela: 'inicio' | 'login' | 'registro') {
+  irTela(tela: 'login' | 'registro') {
     this.erro = '';
     this.tela = tela;
   }
 
   voltar() {
     this.erro = '';
-    this.tela = this.usuario ? 'perfis' : 'inicio';
+    this.tela = this.usuario ? 'perfis' : 'login';
   }
 
   logout() {
@@ -256,7 +189,7 @@ export class CadastroComponent implements OnInit {
     this.profile.clearPerfil();
     this.usuario = null;
     this.perfis = [];
-    this.tela = 'inicio';
+    this.tela = 'login';
   }
 
   // ── Foto ──────────────────────────────────────────
@@ -290,14 +223,4 @@ export class CadastroComponent implements OnInit {
   }
 
   get podeCriarMais(): boolean { return this.perfis.length < 3; }
-  get senhaTemMaiuscula(): boolean { return /[A-Z]/.test(this.regSenha); }
-  get senhaTemNumero(): boolean { return /[0-9]/.test(this.regSenha); }
-  get senhaForca(): number {
-    let f = 0;
-    if (this.regSenha.length >= 8) f++;
-    if (this.senhaTemMaiuscula) f++;
-    if (this.senhaTemNumero) f++;
-    if (/[^A-Za-z0-9]/.test(this.regSenha)) f++;
-    return f;
-  }
 }

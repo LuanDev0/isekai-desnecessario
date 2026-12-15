@@ -14,67 +14,25 @@
     <p class="sub">{{ 'cadastro.sub' | translate }}</p>
   </div>
 
-  <!-- ── Tela: Início ── -->
-  <div class="btns-inicio" *ngIf="tela === 'inicio'">
-
-    <!-- Botão Google -->
-    <button class="btn-google" *ngIf="!carregando" (click)="loginGoogle()">
-      <svg viewBox="0 0 24 24" width="20" height="20">
-        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
-        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-      </svg>
-      Entrar com Google
-    </button>
-    <p class="carregando-txt" *ngIf="carregando">Autenticando...</p>
-
-    <div class="separador">
-      <span class="sep-linha"></span>
-      <span class="sep-txt">{{ 'cadastro.ou' | translate }}</span>
-      <span class="sep-linha"></span>
-    </div>
-
-    <button class="btn-email" (click)="irTela('login')">
-      <svg viewBox="0 0 24 24" fill="none">
-        <rect x="2" y="4" width="20" height="16" rx="2" stroke="currentColor" stroke-width="2"/>
-        <path d="M2 7l10 7 10-7" stroke="currentColor" stroke-width="2"/>
-      </svg>
-      {{ 'cadastro.entrarEmail' | translate }}
-    </button>
-
-    <p class="registro-link">
-      {{ 'cadastro.semConta' | translate }}
-      <button class="link" (click)="irTela('registro')">{{ 'cadastro.criarConta' | translate }}</button>
-    </p>
-
-    <p class="erro" *ngIf="erro">{{ erro }}</p>
-  </div>
-
-  <!-- ── Tela: Login email/senha ── -->
-  <div class="tela-form" *ngIf="tela === 'login'">
+  <!-- ── Tela: Login / Registro ── -->
+  <div class="tela-form" *ngIf="tela === 'login' || tela === 'registro'">
     <div class="tela-header">
-      <button class="btn-voltar" (click)="tela = 'inicio'; erro = ''">
-        <svg viewBox="0 0 24 24" fill="none">
-          <path d="M19 12H5M12 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </button>
-      <span class="tela-titulo">{{ 'cadastro.entrar' | translate }}</span>
+      <span class="tela-titulo">{{ (tela === 'login' ? 'cadastro.entrar' : 'cadastro.criarConta') | translate }}</span>
     </div>
 
     <div class="form-card">
       <div class="field">
-        <label class="input-label">{{ 'cadastro.email' | translate }}</label>
-        <input type="email" [(ngModel)]="loginEmail" class="input-nome"
-               placeholder="seu@email.com" autocomplete="email" />
+        <label class="input-label">{{ 'cadastro.usuario' | translate }}</label>
+        <input type="text" [(ngModel)]="nomeUsuario" class="input-nome"
+               autocomplete="username" maxlength="30" autocapitalize="none" />
       </div>
 
       <div class="field">
         <label class="input-label">{{ 'cadastro.senha' | translate }}</label>
         <div class="senha-wrapper">
-          <input [type]="mostrarSenha ? 'text' : 'password'" [(ngModel)]="loginSenha"
-                 class="input-nome" placeholder="••••••••" autocomplete="current-password"
-                 (keyup.enter)="fazerLogin()" />
+          <input [type]="mostrarSenha ? 'text' : 'password'" [(ngModel)]="senha" class="input-nome"
+                 [attr.autocomplete]="tela === 'login' ? 'current-password' : 'new-password'"
+                 (keyup.enter)="tela === 'login' ? fazerLogin() : null" />
           <button class="btn-eye" type="button" (click)="mostrarSenha = !mostrarSenha">
             <svg *ngIf="!mostrarSenha" viewBox="0 0 24 24" fill="none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
             <svg *ngIf="mostrarSenha" viewBox="0 0 24 24" fill="none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -82,110 +40,31 @@
         </div>
       </div>
 
+      <div class="field" *ngIf="tela === 'registro'">
+        <label class="input-label">{{ 'cadastro.confirmarSenha' | translate }}</label>
+        <input [type]="mostrarSenha ? 'text' : 'password'" [(ngModel)]="confirmaSenha" class="input-nome"
+               autocomplete="new-password" (keyup.enter)="fazerRegistro()" />
+      </div>
+
+      <label class="manter-conectado">
+        <input type="checkbox" [(ngModel)]="manterConectado" />
+        {{ 'cadastro.manterConectado' | translate }}
+      </label>
+
       <p class="erro" *ngIf="erro">{{ erro }}</p>
 
-      <button class="btn-criar" [disabled]="salvando" (click)="fazerLogin()">
+      <button class="btn-criar" [disabled]="salvando" *ngIf="tela === 'login'" (click)="fazerLogin()">
         {{ salvando ? ('cadastro.entrando' | translate) : ('cadastro.entrar' | translate) }}
       </button>
-
-      <div class="separador" style="margin-top: 8px">
-        <span class="sep-linha"></span>
-        <span class="sep-txt">{{ 'cadastro.ou' | translate }}</span>
-        <span class="sep-linha"></span>
-      </div>
-
-      <button class="btn-google" (click)="loginGoogle()">
-        <svg viewBox="0 0 24 24" width="20" height="20">
-          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
-          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-        </svg>
-        Entrar com Google
-      </button>
-
-      <p class="registro-link">
-        {{ 'cadastro.semConta' | translate }}
-        <button class="link" (click)="irTela('registro')">{{ 'cadastro.criarConta' | translate }}</button>
-      </p>
-    </div>
-  </div>
-
-  <!-- ── Tela: Registro ── -->
-  <div class="tela-form" *ngIf="tela === 'registro'">
-    <div class="tela-header">
-      <button class="btn-voltar" (click)="tela = 'inicio'; erro = ''">
-        <svg viewBox="0 0 24 24" fill="none">
-          <path d="M19 12H5M12 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </button>
-      <span class="tela-titulo">{{ 'cadastro.criarConta' | translate }}</span>
-    </div>
-
-    <div class="form-card">
-      <div class="field">
-        <label class="input-label">{{ 'cadastro.nomeCompleto' | translate }}</label>
-        <input type="text" [(ngModel)]="regNome" class="input-nome"
-               placeholder="Seu nome" autocomplete="name" maxlength="60" />
-      </div>
-
-      <div class="field">
-        <label class="input-label">{{ 'cadastro.email' | translate }}</label>
-        <input type="email" [(ngModel)]="regEmail" class="input-nome"
-               placeholder="seu@email.com" autocomplete="email" />
-      </div>
-
-      <div class="field">
-        <label class="input-label">{{ 'cadastro.senha' | translate }}</label>
-        <div class="senha-wrapper">
-          <input [type]="mostrarSenha ? 'text' : 'password'" [(ngModel)]="regSenha"
-                 class="input-nome" placeholder="Mínimo 8 caracteres" autocomplete="new-password" />
-          <button class="btn-eye" type="button" (click)="mostrarSenha = !mostrarSenha">
-            <svg *ngIf="!mostrarSenha" viewBox="0 0 24 24" fill="none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
-            <svg *ngIf="mostrarSenha" viewBox="0 0 24 24" fill="none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          </button>
-        </div>
-        <!-- Indicador de força de senha -->
-        <div class="forca-barra" *ngIf="regSenha.length > 0">
-          <div class="forca-fill" [class]="'forca-' + senhaForca"></div>
-        </div>
-        <p class="forca-label" *ngIf="regSenha.length > 0">
-          <span *ngIf="senhaForca <= 1" style="color:#f85149">Fraca</span>
-          <span *ngIf="senhaForca === 2" style="color:#e3b341">Razoável</span>
-          <span *ngIf="senhaForca === 3" style="color:#3fb950">Boa</span>
-          <span *ngIf="senhaForca === 4" style="color:#58a6ff">Forte</span>
-        </p>
-        <ul class="senha-requisitos">
-          <li [class.ok]="regSenha.length >= 8">Mínimo 8 caracteres</li>
-          <li [class.ok]="senhaTemMaiuscula">Uma letra maiúscula</li>
-          <li [class.ok]="senhaTemNumero">Um número</li>
-        </ul>
-      </div>
-
-      <div class="field">
-        <label class="input-label">{{ 'cadastro.confirmarSenha' | translate }}</label>
-        <div class="senha-wrapper">
-          <input [type]="mostrarSenhaConfirma ? 'text' : 'password'" [(ngModel)]="regConfirma"
-                 class="input-nome" placeholder="Repita a senha" autocomplete="new-password"
-                 (keyup.enter)="fazerRegistro()" />
-          <button class="btn-eye" type="button" (click)="mostrarSenhaConfirma = !mostrarSenhaConfirma">
-            <svg *ngIf="!mostrarSenhaConfirma" viewBox="0 0 24 24" fill="none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
-            <svg *ngIf="mostrarSenhaConfirma" viewBox="0 0 24 24" fill="none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          </button>
-        </div>
-      </div>
-
-      <p class="privacidade-txt">
-        Ao criar sua conta, você concorda que seus dados (nome e e-mail) são armazenados de forma segura e usados exclusivamente para identificação neste aplicativo. A senha é criptografada com BCrypt e nunca é armazenada em texto puro.
-      </p>
-
-      <p class="erro" *ngIf="erro">{{ erro }}</p>
-
-      <button class="btn-criar" [disabled]="salvando" (click)="fazerRegistro()">
+      <button class="btn-criar" [disabled]="salvando" *ngIf="tela === 'registro'" (click)="fazerRegistro()">
         {{ salvando ? ('cadastro.criando' | translate) : ('cadastro.criarConta' | translate) }}
       </button>
 
-      <p class="registro-link">
+      <p class="registro-link" *ngIf="tela === 'login'">
+        {{ 'cadastro.semConta' | translate }}
+        <button class="link" (click)="irTela('registro')">{{ 'cadastro.criarConta' | translate }}</button>
+      </p>
+      <p class="registro-link" *ngIf="tela === 'registro'">
         {{ 'cadastro.temConta' | translate }}
         <button class="link" (click)="irTela('login')">{{ 'cadastro.entrar' | translate }}</button>
       </p>
@@ -195,11 +74,9 @@
   <!-- ── Tela: Perfis do usuário ── -->
   <div class="tela-perfis" *ngIf="tela === 'perfis'">
     <div class="usuario-card" *ngIf="usuario">
-      <img *ngIf="usuario.fotoUrl" [src]="usuario.fotoUrl" class="usuario-foto" alt="foto" />
-      <div *ngIf="!usuario.fotoUrl" class="usuario-foto-placeholder">{{ usuario.nome[0] }}</div>
+      <div class="usuario-foto-placeholder">{{ usuario.nomeUsuario[0] | uppercase }}</div>
       <div class="usuario-info">
-        <span class="usuario-nome">{{ usuario.nome }}</span>
-        <span class="usuario-email">{{ usuario.email }}</span>
+        <span class="usuario-nome">{{ usuario.nomeUsuario }}</span>
       </div>
       <button class="btn-sair" (click)="logout()" title="Sair">
         <svg viewBox="0 0 24 24" fill="none">

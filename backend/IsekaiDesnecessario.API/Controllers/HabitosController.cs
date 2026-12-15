@@ -10,7 +10,7 @@ namespace IsekaiDesnecessario.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class HabitosController(AppDbContext db, XpService xpService, NotificacaoService notificacoes, PontosAtributoService pontosService) : ApiControllerBase
+public class HabitosController(AppDbContext db, XpService xpService, PontosAtributoService pontosService) : ApiControllerBase
 {
     // ════════════════════ Bons hábitos ════════════════════
 
@@ -22,22 +22,20 @@ public class HabitosController(AppDbContext db, XpService xpService, Notificacao
         var lista = await db.PerfilBonsHabitos
             .Where(a => a.PerfilId == perfilId && a.Ativo)
             .Select(a => new HabitoDto(a.BomHabito!.Id, perfilId, a.BomHabito.Habito, a.BomHabito.Xp,
-                a.BomHabito.Frequencia, a.Streak, a.UltimaExecucao, a.BomHabito.AtributoId, a.BomHabito.Escopo))
+                a.BomHabito.Frequencia, a.Streak, a.UltimaExecucao, a.BomHabito.AtributoId))
             .AsNoTracking().ToListAsync();
         return Ok(lista);
     }
 
-    // Catálogo de bons hábitos disponíveis ao perfil (aprovados: globais + próprios)
+    // Catálogo de bons hábitos disponíveis ao perfil 
     [HttpGet("bons/catalogo")]
     public async Task<IActionResult> CatalogoBons([FromQuery] int perfilId)
     {
         if (await GarantirDonoDoPerfilAsync(db, perfilId) is { } erro) return erro;
-        var uid = UsuarioId;
         var classeId = await ClasseDoPerfilAsync(db, perfilId);
         var lista = await db.BonsHabitos
-            .Where(d => d.Status == StatusConteudo.Aprovado
-                     && (d.Escopo == EscopoConteudo.Global || d.CriadoPorUsuarioId == uid))
-            .Select(d => new HabitoCatalogoDto(d.Id, d.Habito, d.Xp, d.Frequencia, d.AtributoId, d.Escopo, d.Status,
+            
+            .Select(d => new HabitoCatalogoDto(d.Id, d.Habito, d.Xp, d.Frequencia, d.AtributoId,
                 db.PerfilBonsHabitos.Any(a => a.PerfilId == perfilId && a.BomHabitoId == d.Id && a.Ativo),
                 d.Classes.Select(c => c.Id).ToArray(),
                 d.Classes.Any() && !d.Classes.Any(c => c.Id == classeId)))
@@ -49,17 +47,13 @@ public class HabitosController(AppDbContext db, XpService xpService, Notificacao
     public async Task<IActionResult> CreateBom(CriarHabitoDto dto)
     {
         if (await GarantirDonoDoPerfilAsync(db, dto.PerfilId) is { } erro) return erro;
-        var autoria = DefinirAutoria(await ObterRoleAsync(db), dto.Proprio);
-        if (autoria is null)
-            return StatusCode(StatusCodes.Status403Forbidden, "Seu papel não pode criar esse conteúdo.");
-        var (escopo, status) = autoria.Value;
 
         var def = new BomHabito
         {
             Habito = dto.Habito, Xp = dto.Xp, Frequencia = dto.Frequencia, AtributoId = dto.AtributoId,
-            TravaDias = dto.TravaDias, Escopo = escopo, Status = status, CriadoPorUsuarioId = UsuarioId,
+            TravaDias = dto.TravaDias,
         };
-        if (escopo == EscopoConteudo.Global && dto.ClasseIds is { Count: > 0 })
+        if (dto.ClasseIds is { Count: > 0 })
             def.Classes = await db.Classes.Where(c => dto.ClasseIds.Contains(c.Id)).ToListAsync();
 
         // Auto-ativa para o perfil que criou (mantém UX atual: criou → aparece),
@@ -69,10 +63,8 @@ public class HabitosController(AppDbContext db, XpService xpService, Notificacao
             def.Ativacoes.Add(new PerfilBomHabito { PerfilId = dto.PerfilId, Ativo = true });
         db.BonsHabitos.Add(def);
         await db.SaveChangesAsync();
-        if (status == StatusConteudo.Pendente)
-            await notificacoes.NotificarAdminsAsync("pendente", $"Novo hábito pendente de aprovação: \"{def.Habito}\".");
         return CreatedAtAction(nameof(GetBons), new { perfilId = dto.PerfilId },
-            new HabitoDto(def.Id, dto.PerfilId, def.Habito, def.Xp, def.Frequencia, 0, null, def.AtributoId, def.Escopo));
+            new HabitoDto(def.Id, dto.PerfilId, def.Habito, def.Xp, def.Frequencia, 0, null, def.AtributoId));
     }
 
     [HttpPut("bons/{id}")]
@@ -80,13 +72,11 @@ public class HabitosController(AppDbContext db, XpService xpService, Notificacao
     {
         var d = await db.BonsHabitos.FindAsync(id);
         if (d is null) return NotFound();
-        if (!await PodeMutarDefinicaoAsync(db, d.CriadoPorUsuarioId, d.Escopo, d.Status)) return Forbid();
         d.Habito = habito.Habito;
         d.Xp = habito.Xp;
         d.Frequencia = habito.Frequencia;
         d.AtributoId = habito.AtributoId;
         await db.SaveChangesAsync();
-        await AvisarSeAdminModificouAsync(db, notificacoes, d);
         return Ok(d);
     }
 
@@ -95,7 +85,6 @@ public class HabitosController(AppDbContext db, XpService xpService, Notificacao
     {
         var d = await db.BonsHabitos.FindAsync(id);
         if (d is null) return NotFound();
-        if (!await PodeMutarDefinicaoAsync(db, d.CriadoPorUsuarioId, d.Escopo, d.Status)) return Forbid();
         db.BonsHabitos.Remove(d); // ativações caem em cascata
         await db.SaveChangesAsync();
         return NoContent();
@@ -131,7 +120,7 @@ public class HabitosController(AppDbContext db, XpService xpService, Notificacao
             Mensagem = $"Completou \"{def.Habito}\" +{def.Xp} XP" });
         await db.SaveChangesAsync();
 
-        return Ok(new HabitoDto(def.Id, perfilId, def.Habito, def.Xp, def.Frequencia, a.Streak, a.UltimaExecucao, def.AtributoId, def.Escopo));
+        return Ok(new HabitoDto(def.Id, perfilId, def.Habito, def.Xp, def.Frequencia, a.Streak, a.UltimaExecucao, def.AtributoId));
     }
 
     // ════════════════════ Maus hábitos ════════════════════
@@ -143,7 +132,7 @@ public class HabitosController(AppDbContext db, XpService xpService, Notificacao
         var lista = await db.PerfilMausHabitos
             .Where(a => a.PerfilId == perfilId && a.Ativo)
             .Select(a => new HabitoDto(a.MauHabito!.Id, perfilId, a.MauHabito.Habito, a.MauHabito.Xp,
-                a.MauHabito.Frequencia, a.Streak, a.UltimaExecucao, a.MauHabito.AtributoId, a.MauHabito.Escopo))
+                a.MauHabito.Frequencia, a.Streak, a.UltimaExecucao, a.MauHabito.AtributoId))
             .AsNoTracking().ToListAsync();
         return Ok(lista);
     }
@@ -152,12 +141,10 @@ public class HabitosController(AppDbContext db, XpService xpService, Notificacao
     public async Task<IActionResult> CatalogoMaus([FromQuery] int perfilId)
     {
         if (await GarantirDonoDoPerfilAsync(db, perfilId) is { } erro) return erro;
-        var uid = UsuarioId;
         var classeId = await ClasseDoPerfilAsync(db, perfilId);
         var lista = await db.MausHabitos
-            .Where(d => d.Status == StatusConteudo.Aprovado
-                     && (d.Escopo == EscopoConteudo.Global || d.CriadoPorUsuarioId == uid))
-            .Select(d => new HabitoCatalogoDto(d.Id, d.Habito, d.Xp, d.Frequencia, d.AtributoId, d.Escopo, d.Status,
+            
+            .Select(d => new HabitoCatalogoDto(d.Id, d.Habito, d.Xp, d.Frequencia, d.AtributoId,
                 db.PerfilMausHabitos.Any(a => a.PerfilId == perfilId && a.MauHabitoId == d.Id && a.Ativo),
                 d.Classes.Select(c => c.Id).ToArray(),
                 d.Classes.Any() && !d.Classes.Any(c => c.Id == classeId)))
@@ -169,17 +156,13 @@ public class HabitosController(AppDbContext db, XpService xpService, Notificacao
     public async Task<IActionResult> CreateMau(CriarHabitoDto dto)
     {
         if (await GarantirDonoDoPerfilAsync(db, dto.PerfilId) is { } erro) return erro;
-        var autoria = DefinirAutoria(await ObterRoleAsync(db), dto.Proprio);
-        if (autoria is null)
-            return StatusCode(StatusCodes.Status403Forbidden, "Seu papel não pode criar esse conteúdo.");
-        var (escopo, status) = autoria.Value;
 
         var def = new MauHabito
         {
             Habito = dto.Habito, Xp = dto.Xp, Frequencia = dto.Frequencia, AtributoId = dto.AtributoId,
-            TravaDias = dto.TravaDias, Escopo = escopo, Status = status, CriadoPorUsuarioId = UsuarioId,
+            TravaDias = dto.TravaDias,
         };
-        if (escopo == EscopoConteudo.Global && dto.ClasseIds is { Count: > 0 })
+        if (dto.ClasseIds is { Count: > 0 })
             def.Classes = await db.Classes.Where(c => dto.ClasseIds.Contains(c.Id)).ToListAsync();
 
         var classeId = await ClasseDoPerfilAsync(db, dto.PerfilId);
@@ -187,10 +170,8 @@ public class HabitosController(AppDbContext db, XpService xpService, Notificacao
             def.Ativacoes.Add(new PerfilMauHabito { PerfilId = dto.PerfilId, Ativo = true });
         db.MausHabitos.Add(def);
         await db.SaveChangesAsync();
-        if (status == StatusConteudo.Pendente)
-            await notificacoes.NotificarAdminsAsync("pendente", $"Novo hábito pendente de aprovação: \"{def.Habito}\".");
         return CreatedAtAction(nameof(GetMaus), new { perfilId = dto.PerfilId },
-            new HabitoDto(def.Id, dto.PerfilId, def.Habito, def.Xp, def.Frequencia, 0, null, def.AtributoId, def.Escopo));
+            new HabitoDto(def.Id, dto.PerfilId, def.Habito, def.Xp, def.Frequencia, 0, null, def.AtributoId));
     }
 
     [HttpPut("maus/{id}")]
@@ -198,13 +179,11 @@ public class HabitosController(AppDbContext db, XpService xpService, Notificacao
     {
         var d = await db.MausHabitos.FindAsync(id);
         if (d is null) return NotFound();
-        if (!await PodeMutarDefinicaoAsync(db, d.CriadoPorUsuarioId, d.Escopo, d.Status)) return Forbid();
         d.Habito = habito.Habito;
         d.Xp = habito.Xp;
         d.Frequencia = habito.Frequencia;
         d.AtributoId = habito.AtributoId;
         await db.SaveChangesAsync();
-        await AvisarSeAdminModificouAsync(db, notificacoes, d);
         return Ok(d);
     }
 
@@ -213,7 +192,6 @@ public class HabitosController(AppDbContext db, XpService xpService, Notificacao
     {
         var d = await db.MausHabitos.FindAsync(id);
         if (d is null) return NotFound();
-        if (!await PodeMutarDefinicaoAsync(db, d.CriadoPorUsuarioId, d.Escopo, d.Status)) return Forbid();
         db.MausHabitos.Remove(d);
         await db.SaveChangesAsync();
         return NoContent();
@@ -248,7 +226,7 @@ public class HabitosController(AppDbContext db, XpService xpService, Notificacao
         await db.SaveChangesAsync();
         await xpService.DeduzerXpAsync(perfilId, def.Xp);
 
-        var habitoDto = new HabitoDto(def.Id, perfilId, def.Habito, def.Xp, def.Frequencia, a.Streak, a.UltimaExecucao, def.AtributoId, def.Escopo);
+        var habitoDto = new HabitoDto(def.Id, perfilId, def.Habito, def.Xp, def.Frequencia, a.Streak, a.UltimaExecucao, def.AtributoId);
         var perfil = await db.Perfis.FindAsync(perfilId);
         return Ok(new { habito = habitoDto, perfil });
     }
@@ -257,17 +235,14 @@ public class HabitosController(AppDbContext db, XpService xpService, Notificacao
     private async Task<IActionResult> AtivarAsync(int defId, int perfilId, bool ativar, bool bom)
     {
         if (await GarantirDonoDoPerfilAsync(db, perfilId) is { } erro) return erro;
-        var uid = UsuarioId;
 
-        // Visibilidade (aprovado + global ou próprio) + classes da definição
+        // Classes da definição
         var info = bom
             ? await db.BonsHabitos
-                .Where(d => d.Id == defId && d.Status == StatusConteudo.Aprovado
-                         && (d.Escopo == EscopoConteudo.Global || d.CriadoPorUsuarioId == uid))
+                .Where(d => d.Id == defId)
                 .Select(d => new { Classes = d.Classes.Select(c => c.Id).ToArray() }).FirstOrDefaultAsync()
             : await db.MausHabitos
-                .Where(d => d.Id == defId && d.Status == StatusConteudo.Aprovado
-                         && (d.Escopo == EscopoConteudo.Global || d.CriadoPorUsuarioId == uid))
+                .Where(d => d.Id == defId)
                 .Select(d => new { Classes = d.Classes.Select(c => c.Id).ToArray() }).FirstOrDefaultAsync();
         if (info is null) return NotFound();
 
@@ -320,16 +295,14 @@ public class HabitosController(AppDbContext db, XpService xpService, Notificacao
 }
 
 // Streak/UltimaExecucao nunca vêm do cliente — começam zerados/nulos no servidor.
-// ClasseIds: vínculo multi-classe (só aplicado a conteúdo global).
-// Proprio: true = conteúdo privado da conta (VIP/Mod/Admin); false = catálogo global.
+// ClasseIds: vínculo multi-classe (vazio = vale para todas as classes).
 public record CriarHabitoDto(int PerfilId, string Habito, int Xp, string Frequencia, int? AtributoId,
-    List<int>? ClasseIds, bool Proprio, int TravaDias);
+    List<int>? ClasseIds, int TravaDias);
 
 // Item ativo no perfil (definição achatada + estado da ativação).
 public record HabitoDto(int Id, int PerfilId, string Habito, int Xp, string Frequencia,
-    int Streak, DateTime? UltimaExecucao, int? AtributoId, EscopoConteudo Escopo);
+    int Streak, DateTime? UltimaExecucao, int? AtributoId);
 
 // Item do catálogo (definição + se já está ativo no perfil + classes/bloqueio).
 // Bloqueado = item exclusivo de classe(s) e o perfil não tem nenhuma delas.
-public record HabitoCatalogoDto(int Id, string Habito, int Xp, string Frequencia, int? AtributoId,
-    EscopoConteudo Escopo, StatusConteudo Status, bool Ativo, int[] ClasseIds, bool Bloqueado);
+public record HabitoCatalogoDto(int Id, string Habito, int Xp, string Frequencia, int? AtributoId, bool Ativo, int[] ClasseIds, bool Bloqueado);

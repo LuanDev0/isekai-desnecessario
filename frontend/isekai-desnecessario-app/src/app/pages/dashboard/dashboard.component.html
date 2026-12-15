@@ -51,7 +51,9 @@
     <section class="card">
       <h2 class="card-title green">{{ 'dashboard.bonsHabitos' | translate }}</h2>
       <ul class="habit-list">
-        <li *ngFor="let h of bonsHabitos" class="habit-row" [class.indisponivel]="!estaDisponivel(h)">
+        <ng-container *ngFor="let g of gruposBons; trackBy: trackGrupo">
+        <li class="habit-group" [class.feitos]="g.feitos" [style.color]="g.cor">{{ g.titulo }}</li>
+        <li *ngFor="let h of g.itens; trackBy: trackHabito" class="habit-row" [class.indisponivel]="!estaDisponivel(h)">
           <button class="pill green" [disabled]="!estaDisponivel(h)" (click)="completar(h)">+</button>
           <div class="habit-info">
             <span class="habit-name">{{ h.habito }}</span>
@@ -59,6 +61,7 @@
           </div>
           <span class="habit-xp green">+{{ h.xp }} XP</span>
         </li>
+        </ng-container>
       </ul>
       <p class="empty" *ngIf="bonsHabitos.length === 0">{{ 'dashboard.nenhumHabitoCadastrado' | translate }}</p>
     </section>
@@ -66,7 +69,9 @@
     <section class="card">
       <h2 class="card-title red">{{ 'dashboard.mausHabitos' | translate }}</h2>
       <ul class="habit-list">
-        <li *ngFor="let h of mausHabitos" class="habit-row" [class.indisponivel]="!estaDisponivel(h)">
+        <ng-container *ngFor="let g of gruposMaus; trackBy: trackGrupo">
+        <li class="habit-group" [class.feitos]="g.feitos" [style.color]="g.cor">{{ g.titulo }}</li>
+        <li *ngFor="let h of g.itens; trackBy: trackHabito" class="habit-row" [class.indisponivel]="!estaDisponivel(h)">
           <button class="pill red" [disabled]="!estaDisponivel(h)" (click)="registrar(h)">−</button>
           <div class="habit-info">
             <span class="habit-name">{{ h.habito }}</span>
@@ -74,6 +79,7 @@
           </div>
           <span class="habit-xp red">-{{ h.xp }} XP</span>
         </li>
+        </ng-container>
       </ul>
       <p class="empty" *ngIf="mausHabitos.length === 0">{{ 'dashboard.nenhumHabitoCadastrado' | translate }}</p>
     </section>

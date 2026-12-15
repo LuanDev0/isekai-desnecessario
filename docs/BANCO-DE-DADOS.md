@@ -1,8 +1,9 @@
 # 🗄️ Banco de Dados
 
-Banco: **`isekai`** (PostgreSQL). Mapeado por EF Core (provider Npgsql) em `Data/AppDbContext.cs`.
+Banco: **SQLite**, um único arquivo em `backend/IsekaiDesnecessario.API/dados/isekai.db` (fora do git). Mapeado por EF Core (provider `Microsoft.EntityFrameworkCore.Sqlite`) em `Data/AppDbContext.cs`.
 
-> 💡 PostgreSQL guarda texto em UTF-8 nativamente — emoji em `INSERT` manual **não** precisa de prefixo especial (o `N'🍕'` era exigência do SQL Server).
+> 💾 **Backup:** copie a pasta `dados/` com o app parado. Para inspecionar o banco, qualquer visualizador SQLite serve (ex.: DB Browser for SQLite).
+> 💡 SQLite guarda texto em UTF-8 — emoji em `INSERT` manual não precisa de prefixo.
 
 ---
 
@@ -26,23 +27,13 @@ Banco: **`isekai`** (PostgreSQL). Mapeado por EF Core (provider Npgsql) em `Data
 | `PontosAtributos` | PontosAtributos | `PontosAtributo` |
 | `Experimentos` | Experimentos | `Experimento` |
 | `ExperimentosDia` | ExperimentosDia | `ExperimentoDia` |
-| `Grupos` | Grupos | `Grupo` |
-| `GrupoMembros` | GrupoMembros | `GrupoMembro` |
-| `GrupoConvites` | GrupoConvites | `GrupoConvite` |
-| `GrupoHabitos` | GrupoHabitos | `GrupoHabito` |
-| `GrupoMissoes` | GrupoMissoes | `GrupoMissao` |
-| `GrupoRecompensas` | GrupoRecompensas | `GrupoRecompensa` |
-| `GrupoHabitoExecucoes` | GrupoHabitoExecucoes | `GrupoHabitoExecucao` |
-| `GrupoMissaoConclusoes` | GrupoMissaoConclusoes | `GrupoMissaoConclusao` |
-| `GrupoRecompensaResgates` | GrupoRecompensaResgates | `GrupoRecompensaResgate` |
-| `GrupoFeedEventos` | GrupoFeedEventos | `GrupoFeedEvento` |
 
 ---
 
 ## Diagrama de relacionamentos
 
 ```
-Usuario (conta Google) ── Role (papel de acesso)
+Usuario (usuário + senha)
   └─1:N─ Perfil  (UsuarioId nullable → null = convidado)
             │
             ├─ ClasseId ──→ Classe ──→ Atributo
@@ -59,32 +50,20 @@ Usuario (conta Google) ── Role (papel de acesso)
             ├─1:N─ PerfilMissao     ──→ Missao      (definição)
             └─1:N─ PerfilRecompensa ──→ Recompensa  (definição)
 
-Catálogo (definições — global ou próprio; sem PerfilId):
+Catálogo (definições compartilhadas; sem PerfilId):
   BomHabito / MauHabito / Missao / Recompensa
     ── AtributoId ─→ Atributo
-    ── CriadoPorUsuarioId ─→ Usuario (autor; SetNull)
-    ── Escopo (Global/Proprio) · Status (Aprovado/Pendente/Rejeitado)
     ── N:N ─→ Classe (vínculo multi-classe; vazio = vale p/ todas)
   Missao ── TipoId ─→ TipoMissao · MissaoPrincipalId ─→ Missao (auto-relação)
 
-Grupos (v0.21 — migration AdicionarGrupos; economia separada do perfil):
-  Grupo ── OrganizadorUsuarioId ─→ Usuario (Cascade: apagar a conta apaga o grupo)
-    │      Plano (Starter/Standard/Pro/Max) · MaxMembros · Ativo (cancelamento)
-    ├─1:N─ GrupoMembro ──→ Perfil (único por GrupoId+PerfilId; XpGrupo/MoedasGrupo do membro)
-    │        ├─1:N─ GrupoHabitoExecucao    ──→ GrupoHabito
-    │        ├─1:N─ GrupoMissaoConclusao   ──→ GrupoMissao (única por missão+membro)
-    │        └─1:N─ GrupoRecompensaResgate ──→ GrupoRecompensa
-    ├─1:N─ GrupoConvite ──→ Usuario (destinatário; Status Pendente/Aceito/Recusado)
-    ├─1:N─ GrupoHabito / GrupoMissao / GrupoRecompensa (conteúdo exclusivo, só Organizador cria)
-    └─1:N─ GrupoFeedEvento (timeline denormalizada; índice GrupoId+CriadoEm)
 ```
 
 > **Modelo de catálogo (v0.7):** o conteúdo (hábitos/missões/recompensas) deixou de pertencer
-> a um perfil. Cada item é uma **definição** (global ou própria) e cada perfil **ativa** itens via
+> a um perfil. Cada item é uma **definição** do catálogo único (qualquer conta cria/edita/exclui) e cada perfil **ativa** itens via
 > as tabelas `Perfil*`. O estado por-perfil (streak, conclusão, última execução, trava) vive na ativação.
 
 ### Regras de exclusão (`OnDelete`)
-- **Apagar `Usuario`** → seus `Perfil` viram **convidados** (`UsuarioId = null`); as definições que ele criou viram **sem autor** (`CriadoPorUsuarioId = null`).
+- **Apagar `Usuario`** → seus `Perfil` viram **convidados** (`UsuarioId = null`).
 - **Apagar `Classe`/`Atributo`** → FKs viram `null` (`SetNull`) nos perfis/hábitos/missões/recompensas.
 - **Apagar `Perfil`** → remove o herói e suas **ativações** (`Cascade`); as definições do catálogo permanecem.
 - **Apagar uma definição** → remove em **cascata** as ativações dela em todos os perfis.
@@ -93,17 +72,12 @@ Grupos (v0.21 — migration AdicionarGrupos; economia separada do perfil):
 
 ## Modelos
 
-### Usuario — conta (Google **ou** e-mail/senha)
+### Usuario — conta local
 | Campo | Tipo | Observação |
 |-------|------|-----------|
 | Id | int | PK |
-| GoogleId | string? | `sub` do token Google — **índice único**; null em conta criada por e-mail/senha |
-| Email | string | **índice único** |
-| EmailVerificado | bool | |
-| Nome | string | nome da conta |
-| FotoUrl | string? | avatar (Google) |
-| SenhaHash | string? | hash **BCrypt** do login próprio; null em conta só-Google. `[JsonIgnore]` — nunca sai na API |
-| Role | string | papel de acesso — `Usuario` (default) · `VIP` · `Moderador` · `Admin`. Gravado como texto (`varchar(20)`) p/ ajuste manual. `UsuarioId = 1` é forçado a `Admin` no login (hardcoded). **Não confundir com Classe RPG** (que é do Perfil) |
+| NomeUsuario | string | **índice único**; gravado em minúsculas (login não diferencia maiúsculas) |
+| SenhaHash | string | hash **BCrypt**. `[JsonIgnore]` — nunca sai na API |
 | CriadoEm / UltimoLogin | DateTime | auditoria (UTC) |
 
 ### Perfil — o herói
@@ -120,7 +94,7 @@ Grupos (v0.21 — migration AdicionarGrupos; economia separada do perfil):
 | Titulo | string | "Iniciante" | calculado por `XpService` |
 | Nivel | int | 1 | |
 | ProximoNivelXp | int | 100 | XP necessário p/ o próximo nível |
-| FotoUrl | string? | | `/uploads/...` |
+| FotoUrl | string? | | imagem em base64 (`data:image/...`) |
 | XpHoje | int | 0 | XP acumulado no dia (lootbox) |
 | DataXpHoje | DateTime? | | reseta `XpHoje` à meia-noite |
 | UltimaLootbox | DateTime? | | controla 1×/dia |
@@ -148,11 +122,8 @@ Grupos (v0.21 — migration AdicionarGrupos; economia separada do perfil):
 | 5 | Foco | 🎯 | `foco` | `#ffd700` | Pomodoro, sem celular, deep work |
 | 6 | Vitalidade | ❤️ | `vitalidade` | `#f85149` | Sono, hidratação, dieta, pausas |
 
-> **Campos de catálogo** (presentes em **BomHabito, MauHabito, Missao e Recompensa**): `Escopo`
-> (`Global`/`Proprio`, texto, default `Global`), `Status` (`Aprovado`/`Pendente`/`Rejeitado`, texto,
-> default `Aprovado`), `CriadoPorUsuarioId` (int? → `Usuario`, autor; `SetNull`) e `TravaDias`
+> **Campo comum** às 4 definições (BomHabito, MauHabito, Missao, Recompensa): `TravaDias`
 > (int, default 0 — dias de trava ao concluir; 0 = sem trava). Definições **não têm `PerfilId`**.
-> Os 4 tipos implementam `IDefinicaoConteudo` (Escopo/Status/autor) — usado no fluxo de aprovação.
 
 ### BomHabito / MauHabito — definição (mesma estrutura)
 | Campo | Tipo | Observação |
@@ -162,7 +133,6 @@ Grupos (v0.21 — migration AdicionarGrupos; economia separada do perfil):
 | Xp | int | XP ganho (bom) / perdido (mau) |
 | Frequencia | string | `Diário` · `Semanal` · `Mensal` · `Livre` |
 | AtributoId | int? | FK → Atributo |
-| Escopo / Status / CriadoPorUsuarioId | — | campos de catálogo (acima) |
 
 ### Missao — definição
 | Campo | Tipo | Observação |
@@ -175,9 +145,8 @@ Grupos (v0.21 — migration AdicionarGrupos; economia separada do perfil):
 | DataLimite | DateTime? | prazo (expira) |
 | MissaoPrincipalId | int? | vincula secundária a uma principal (id de outra definição) |
 | AtributoId | int? | FK → Atributo |
-| Escopo / Status / CriadoPorUsuarioId | — | campos de catálogo (acima) |
 
-> `TipoMissao` tem seed fixo via migration `SeedTiposMissao` — aplicado automaticamente no startup.
+> `TipoMissao` tem seed fixo (`HasData`) — criado junto com o banco.
 
 ### Recompensa — definição
 | Campo | Tipo | Default | Observação |
@@ -189,12 +158,11 @@ Grupos (v0.21 — migration AdicionarGrupos; economia separada do perfil):
 | Ativa | bool | true | vitrine ligada/desligada (criador) |
 | AtributoId | int? | | requisito opcional de atributo |
 | PontosNecessarios | int | 0 | pontos de atributo exigidos p/ resgatar |
-| Escopo / Status / CriadoPorUsuarioId | — | | campos de catálogo (acima) |
 
 ### Vínculo multi-classe — join tables N:N (item ↔ `Classe`)
 Tabelas implícitas (geradas pelo EF) ligando cada definição às Classes RPG às quais o item é exclusivo:
 `BomHabitoClasse`, `ClasseMauHabito`, `ClasseMissao`, `ClasseRecompensa` — PK composta `(DefId, ClassesId)`, cascade nas duas pontas.
-Sem linhas para um item = item **sem classe** (aparece para todos). Só conteúdo **global** usa o vínculo.
+Sem linhas para um item = item **sem classe** (aparece para todos).
 
 ### Ativações — `PerfilBomHabito` / `PerfilMauHabito` / `PerfilMissao` / `PerfilRecompensa`
 Estado por-perfil de cada definição ativada. Índice **único** `(PerfilId, <Def>Id)`. Cascade ao apagar perfil **ou** definição.
@@ -224,9 +192,6 @@ Chave composta `(PerfilId, AtributoId)`. Campo `Total` (int) acumulado a cada co
 ### DiarioAcao — feed de conquistas
 `Mensagem`, `Emoji`, `Tipo` (`nivel`, `habito_bom`, `habito_mau`, `missao`, `recompensa`, `lootbox`), `Data`. Gerado automaticamente pelos controllers a cada ação relevante.
 
-### Notificacao — sininho in-app
-Destinatário é a **conta** (`UsuarioId` → `Usuario`, cascade). Campos: `Tipo` (`pendente`/`rejeitado`/`modificado`), `Mensagem`, `Lida` (bool), `CriadaEm`. Índice `(UsuarioId, Lida)`. Criada pelos eventos do fluxo de aprovação (admin: novo pendente; moderador: rejeição/modificação).
-
 ### Experimento / ExperimentoDia — hábito em teste
 `Titulo`, `Descricao`, `DuracaoDias` (default 21), `DataInicio`, `Ativo`, `Convertido`. Cada `ExperimentoDia` registra um dia marcado. Ao completar a duração, vira inativo; pode ser **convertido** em `BomHabito`.
 
@@ -234,26 +199,16 @@ Destinatário é a **conta** (`UsuarioId` → `Usuario`, cascade). Campos: `Tipo
 
 ## Migrations
 
-O histórico foi **squashado** num único `InitialCreate` (o esquema inteiro — perfis, hábitos, missões, recompensas, inventário, atributos, classes, usuários, experimentos, snapshots, diário — nasce nele, já com o seed de atributos e classes). Estado atual em `Migrations/`:
+Na v1.0 (troca do PostgreSQL pelo SQLite) o histórico recomeçou do zero. Estado atual em `Migrations/`:
 
 | Migration | O que traz |
 |-----------|-----------|
-| `InitialCreate` | esquema completo do banco + seed de atributos e classes |
-| `AddSenhaHashEGoogleIdNullable` | login por e-mail/senha — coluna `SenhaHash` em `Usuario` e `GoogleId` agora nullable |
-| `RenameDesafioConcluidoEm` | renomeia a coluna do desafio do dia |
-| `SeedTiposMissao` | seed dos 3 tipos de missão: `Principal`, `Secundária`, `Desafio` |
-| `AddRoleUsuario` | papel de acesso — coluna `Role` (`varchar(20)`, default `Usuario`) em `Usuario` |
-| `CatalogoGlobalEAtivacoes` | catálogo: definições ganham `Escopo`/`Status`/`CriadoPorUsuarioId` e perdem `PerfilId`; cria as 4 tabelas `Perfil*` (ativações). **Apaga o conteúdo antigo** (virada limpa) |
-| `VinculoMultiClasse` | vínculo N:N item ↔ Classe — join tables `BomHabitoClasse`, `ClasseMauHabito`, `ClasseMissao`, `ClasseRecompensa` |
-| `TravaDiasNoConteudo` | coluna `TravaDias` (int, default 0) nas 4 definições — trava por timer |
-| `Notificacoes` | tabela `Notificacoes` (sininho in-app) — FK p/ `Usuario`, índice `(UsuarioId, Lida)` |
-| `PerfilPrincipal` | colunas `Principal` (bool, default false) e `PrincipalDesde` (DateTime?) em `Perfil` |
-| `PontosAtributosPersistidos` | tabela `PontosAtributos` (chave composta `PerfilId+AtributoId`, campo `Total`) |
+| `Inicial` | esquema completo + seed de atributos, classes e tipos de missão |
 
-> Em produção (e no `dotnet run` local) as migrations são aplicadas **automaticamente** no startup — `Database.Migrate()` no `Program.cs`.
+As migrations são aplicadas **automaticamente** no startup (`Database.Migrate()` no `Program.cs`) — inclusive criando o arquivo do banco na primeira execução.
 
-Comandos (dev):
+Comandos (dev, com a API parada):
 ```bash
 dotnet ef migrations add NomeDaMigration   # criar
-dotnet ef database update                   # aplicar manualmente
+dotnet ef database update                   # aplicar sem subir a API (opcional)
 ```

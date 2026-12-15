@@ -66,14 +66,10 @@ public class MainForm : Form
             return;
         }
 
-        var backendPath = Path.Combine(root, "backend", "IsekaiDesnecessario.API");
-        var frontendPath = Path.Combine(root, "frontend", "isekai-desnecessario-app");
-
         try
         {
-            StartInTerminal("Backend - Isekai Desnecessário", backendPath, "dotnet run");
-            StartInTerminal("Frontend - Isekai Desnecessário", frontendPath, "npm start");
-            _statusLabel.Text = "Backend e frontend iniciados!";
+            StartInTerminal("Isekai Desnecessário", root, "iniciar.bat");
+            _statusLabel.Text = "Iniciado! Abrindo http://localhost:5008";
             _startButton.Enabled = false;
         }
         catch (Exception ex)

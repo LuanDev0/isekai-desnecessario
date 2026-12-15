@@ -5,10 +5,9 @@ import { Router } from '@angular/router';
 import { ApiService } from '../../services/api.service';
 import { ProfileService } from '../../services/profile.service';
 import { LanguageService } from '../../services/language.service';
-import { AuthService } from '../../services/auth.service';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { IconComponent } from '../../components/icon/icon.component';
-import { Atributo, BomHabito, Classe, HabitoCatalogo, MauHabito, Missao, MissaoCatalogo, Pendente, Perfil, Recompensa, RecompensaCatalogo } from '../../models/models';
+import { Atributo, BomHabito, Classe, HabitoCatalogo, MauHabito, Missao, MissaoCatalogo, Perfil, Recompensa, RecompensaCatalogo } from '../../models/models';
 import { environment } from '../../../environments/environment';
 
 @Component({
@@ -23,11 +22,8 @@ export class ConfiguracoesComponent implements OnInit {
   private profile = inject(ProfileService);
   private router  = inject(Router);
   readonly lang   = inject(LanguageService);
-  readonly auth   = inject(AuthService);
 
   get perfilId() { return this.profile.id; }
-
-  irParaGrupos() { this.router.navigate(['/grupos']); }
 
   // Listas — ativos no perfil
   bonsHabitos:  BomHabito[]  = [];
@@ -49,10 +45,6 @@ export class ConfiguracoesComponent implements OnInit {
   catAbertoMaus   = false;
   catAbertoMiss   = false;
   catAbertoRecomp = false;
-
-  // Aprovações (admin)
-  secaoAprov = false;
-  pendentes: Pendente[] = [];
 
   // ── Aba Perfil ────────────────────────────────────
   secaoPerfil    = false;
@@ -76,11 +68,11 @@ export class ConfiguracoesComponent implements OnInit {
     this.classes = [...this.classes];
   }
 
-  // Formulários de criação (proprio/classeIds/travaDias = campos de catálogo)
-  novoBom  = { habito: '', xp: 50, frequencia: 'Livre', atributoId: null as number | null, proprio: false, classeIds: [] as number[], travaDias: 0 };
-  novoMau  = { habito: '', xp: 50, frequencia: 'Livre', atributoId: null as number | null, proprio: false, classeIds: [] as number[], travaDias: 0 };
-  novaMiss = { titulo: '', tipoId: 1, recompensaXp: 10, recompensaMoedas: 30, atributoId: null as number | null, dataLimite: null as string | null, missaoPrincipalId: null as number | null, proprio: false, classeIds: [] as number[], travaDias: 0 };
-  novaRecomp = { nome: '', descricao: '', emoji: '🎁', preco: 50, atributoId: null as number | null, pontosNecessarios: 0, proprio: false, classeIds: [] as number[], travaDias: 0 };
+  // Formulários de criação (classeIds/travaDias = campos de catálogo)
+  novoBom  = { habito: '', xp: 50, frequencia: 'Livre', atributoId: null as number | null, classeIds: [] as number[], travaDias: 0 };
+  novoMau  = { habito: '', xp: 50, frequencia: 'Livre', atributoId: null as number | null, classeIds: [] as number[], travaDias: 0 };
+  novaMiss = { titulo: '', tipoId: 1, recompensaXp: 10, recompensaMoedas: 30, atributoId: null as number | null, dataLimite: null as string | null, missaoPrincipalId: null as number | null, classeIds: [] as number[], travaDias: 0 };
+  novaRecomp = { nome: '', descricao: '', emoji: '🎁', preco: 50, atributoId: null as number | null, pontosNecessarios: 0, classeIds: [] as number[], travaDias: 0 };
 
   // Edição inline — armazena o item sendo editado por id
   editandoBomId:    number | null = null;
@@ -116,7 +108,6 @@ export class ConfiguracoesComponent implements OnInit {
   secaoMiss       = false;
   secaoRecomp     = false;
   secaoPrincipal  = false;
-  secaoAssinatura = false;
   secaoDanger     = false;
 
   // ── Perfil principal ──────────────────────────────
@@ -171,7 +162,6 @@ export class ConfiguracoesComponent implements OnInit {
     this.api.getMissoes(this.perfilId).subscribe({ next: m => this.missoes = m });
     this.api.getRecompensas(this.perfilId).subscribe({ next: r => this.recompensas = r });
     this.carregarCatalogos();
-    if (this.auth.isAdmin()) this.carregarPendentes();
   }
 
   carregarCatalogos() {
@@ -227,24 +217,8 @@ export class ConfiguracoesComponent implements OnInit {
     if (i >= 0) arr.splice(i, 1); else arr.push(id);
   }
 
-  // ── Aprovações (admin) ───────────────────────────────
-  carregarPendentes() {
-    this.api.getPendentes().subscribe({ next: p => this.pendentes = p, error: () => {} });
-  }
-  aprovar(p: Pendente) {
-    this.api.aprovarPendente(p.tipo, p.id).subscribe({ next: () => { this.carregarPendentes(); this.carregarCatalogos(); } });
-  }
-  rejeitar(p: Pendente) {
-    this.api.rejeitarPendente(p.tipo, p.id).subscribe({ next: () => this.carregarPendentes() });
-  }
-
   private erroMsg(e: any): string {
     return typeof e?.error === 'string' ? e.error : 'Não foi possível concluir a ação.';
-  }
-
-  // Admin/Moderador escolhem global vs próprio (toggle); VIP só cria próprio.
-  escopoProprio(toggle: boolean): boolean {
-    return this.auth.podeCatalogoGlobal() ? toggle : true;
   }
 
   private sortCat<T extends { ativo: boolean; bloqueado: boolean }>(list: T[], name: (i: T) => string): T[] {
@@ -272,10 +246,10 @@ export class ConfiguracoesComponent implements OnInit {
   salvarBomHabito() {
     if (!this.novoBom.habito.trim()) return;
     if (!this.novoBom.atributoId) { this.mostrarFeedback('bom', 'Selecione um atributo!', 'warn'); return; }
-    const payload = { habito: this.novoBom.habito, xp: +this.novoBom.xp, frequencia: this.novoBom.frequencia, perfilId: this.perfilId, atributoId: this.novoBom.atributoId, proprio: this.escopoProprio(this.novoBom.proprio), classeIds: this.novoBom.classeIds, travaDias: +this.novoBom.travaDias };
+    const payload = { habito: this.novoBom.habito, xp: +this.novoBom.xp, frequencia: this.novoBom.frequencia, perfilId: this.perfilId, atributoId: this.novoBom.atributoId, classeIds: this.novoBom.classeIds, travaDias: +this.novoBom.travaDias };
     this.api.criarBomHabito(payload).subscribe({
       next: () => {
-        this.novoBom = { habito: '', xp: 50, frequencia: 'Livre', atributoId: null, proprio: false, classeIds: [], travaDias: 0 };
+        this.novoBom = { habito: '', xp: 50, frequencia: 'Livre', atributoId: null, classeIds: [], travaDias: 0 };
         this.mostrarFeedback('bom', 'Hábito criado!');
         this.carregar();
       },
@@ -307,10 +281,10 @@ export class ConfiguracoesComponent implements OnInit {
   salvarMauHabito() {
     if (!this.novoMau.habito.trim()) return;
     if (!this.novoMau.atributoId) { this.mostrarFeedback('mau', 'Selecione um atributo!', 'warn'); return; }
-    const payload = { habito: this.novoMau.habito, xp: +this.novoMau.xp, frequencia: this.novoMau.frequencia, perfilId: this.perfilId, atributoId: this.novoMau.atributoId, proprio: this.escopoProprio(this.novoMau.proprio), classeIds: this.novoMau.classeIds, travaDias: +this.novoMau.travaDias };
+    const payload = { habito: this.novoMau.habito, xp: +this.novoMau.xp, frequencia: this.novoMau.frequencia, perfilId: this.perfilId, atributoId: this.novoMau.atributoId, classeIds: this.novoMau.classeIds, travaDias: +this.novoMau.travaDias };
     this.api.criarMauHabito(payload).subscribe({
       next: () => {
-        this.novoMau = { habito: '', xp: 50, frequencia: 'Livre', atributoId: null, proprio: false, classeIds: [], travaDias: 0 };
+        this.novoMau = { habito: '', xp: 50, frequencia: 'Livre', atributoId: null, classeIds: [], travaDias: 0 };
         this.mostrarFeedback('mau', 'Hábito criado!');
         this.carregar();
       },
@@ -342,10 +316,10 @@ export class ConfiguracoesComponent implements OnInit {
   salvarMissao() {
     if (!this.novaMiss.titulo.trim()) return;
     if (!this.novaMiss.atributoId) { this.mostrarFeedback('miss', 'Selecione um atributo!', 'warn'); return; }
-    const payload = { titulo: this.novaMiss.titulo, tipoId: +this.novaMiss.tipoId, recompensaXp: +this.novaMiss.recompensaXp, recompensaMoedas: +this.novaMiss.recompensaMoedas, perfilId: this.perfilId, atributoId: this.novaMiss.atributoId, dataLimite: this.novaMiss.dataLimite || null, missaoPrincipalId: this.novaMiss.missaoPrincipalId || null, proprio: this.escopoProprio(this.novaMiss.proprio), classeIds: this.novaMiss.classeIds, travaDias: +this.novaMiss.travaDias };
+    const payload = { titulo: this.novaMiss.titulo, tipoId: +this.novaMiss.tipoId, recompensaXp: +this.novaMiss.recompensaXp, recompensaMoedas: +this.novaMiss.recompensaMoedas, perfilId: this.perfilId, atributoId: this.novaMiss.atributoId, dataLimite: this.novaMiss.dataLimite || null, missaoPrincipalId: this.novaMiss.missaoPrincipalId || null, classeIds: this.novaMiss.classeIds, travaDias: +this.novaMiss.travaDias };
     this.api.criarMissao(payload).subscribe({
       next: () => {
-        this.novaMiss = { titulo: '', tipoId: this.tiposMissao[0]?.id ?? 1, recompensaXp: 10, recompensaMoedas: 30, atributoId: null, dataLimite: null, missaoPrincipalId: null, proprio: false, classeIds: [], travaDias: 0 };
+        this.novaMiss = { titulo: '', tipoId: this.tiposMissao[0]?.id ?? 1, recompensaXp: 10, recompensaMoedas: 30, atributoId: null, dataLimite: null, missaoPrincipalId: null, classeIds: [], travaDias: 0 };
         this.mostrarFeedback('miss', 'Missão criada!');
         this.carregar();
       },
@@ -377,10 +351,10 @@ export class ConfiguracoesComponent implements OnInit {
   // ── Recompensas ───────────────────────────────────
   salvarRecompensa() {
     if (!this.novaRecomp.nome.trim()) return;
-    const payload = { ...this.novaRecomp, preco: +this.novaRecomp.preco, perfilId: this.perfilId, proprio: this.escopoProprio(this.novaRecomp.proprio), travaDias: +this.novaRecomp.travaDias };
+    const payload = { ...this.novaRecomp, preco: +this.novaRecomp.preco, perfilId: this.perfilId, travaDias: +this.novaRecomp.travaDias };
     this.api.criarRecompensa(payload).subscribe({
       next: () => {
-        this.novaRecomp = { nome: '', descricao: '', emoji: '🎁', preco: 50, atributoId: null, pontosNecessarios: 0, proprio: false, classeIds: [], travaDias: 0 };
+        this.novaRecomp = { nome: '', descricao: '', emoji: '🎁', preco: 50, atributoId: null, pontosNecessarios: 0, classeIds: [], travaDias: 0 };
         this.mostrarFeedback('recomp', 'Recompensa criada!');
         this.carregar();
       },
